@@ -10,6 +10,8 @@ button{border:0;background:none;color:inherit;font:inherit;cursor:pointer}
 #list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));gap:12px;max-width:1080px;margin:auto}
 .who{display:grid;grid-template-columns:76px 1fr;gap:4px 14px;align-items:center;padding:18px 20px 16px}
 .who img{width:76px;height:76px;grid-row:1/3}.who b{font-weight:400;font-size:24px;align-self:end}.who p{font-size:16px;color:#f3d9b0;align-self:start;overflow-wrap:anywhere}.who p.on{color:#ffd23e}
+.who .btn.sure{color:#ffd23e}
+#test{max-width:1080px;margin:0 auto 12px;padding:20px 22px 18px;display:grid;gap:10px}#test h2{font-size:24px;text-align:center}#test div{display:flex;flex-wrap:wrap;gap:8px}#test .btn{flex:1;font-size:17px;padding:13px 10px 9px}#test .opt .btn{opacity:.5}#test .opt .btn.on{opacity:1;color:#ffd23e}
 .who div{grid-column:1/3;display:flex;gap:8px;margin-top:4px}.who .btn{flex:1;font-size:17px;padding:13px 6px 9px}
 /* the link box (tag.js), same as in the game */
 #tagbox{position:fixed;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;padding:12px;background:#a0cdf2;overflow:auto;touch-action:auto;font:400 19px/1.15 Lucky,"Arial Rounded MT Bold",system-ui,sans-serif}
@@ -19,7 +21,7 @@ button{border:0;background:none;color:inherit;font:inherit;cursor:pointer}
 #tagbox input{width:100%;border:0;border-radius:10px;padding:13px 14px 10px;font:inherit;font-size:18px;background:#fff3dc;color:#5b3a1c;outline:none;touch-action:auto;user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}
 @media(max-height:430px){#tagbox .board{width:min(560px,100%);padding:20px 30px 16px;gap:7px}#tagbox h2{font-size:24px}#tagbox .btn,#tagbox .btn.main{font-size:18px;padding:11px 20px 7px}}
 </style></head><body>
-<h1>Admin</h1><div id="list"></div>
+<h1>Admin</h1><div id="test" class="board"><h2>Test games</h2></div><div id="list"></div>
 <script src="tag.js"></script><script src="art.js"></script><script src="chibi.js"></script><script>
 // Everybody's tag link in one place. Play opens the game as that person and never forwards (?stay).
 for(const[k,n]of[['--wood','wood-h0'],['--board','wood-q0']])document.documentElement.style.setProperty(k,`url(${ART[n].s})`);
@@ -30,10 +32,25 @@ async function load(k){
   try{const u=(await call('/tag?me='+k)).url;p.textContent=u?'Opens '+u.replace(/^https?:\/\/(www\.)?/,'').replace(/\/$/,''):'Opens the game';p.className=u?'on':''}
   catch{p.textContent='No connection to the server.';p.className=''}
 }
+// start somebody from scratch (their tag link stays). Two taps, so it never happens by accident.
+function resetBtn(k){
+  const b=el('button',{className:'btn',textContent:'Reset'});let t=0;const back=(s,ms)=>{b.textContent=s;clearTimeout(t);t=setTimeout(()=>{b.textContent='Reset';b.className='btn'},ms)};
+  b.onclick=async()=>{
+    if(b.className==='btn'){b.className='btn sure';return back('Sure?',4000)}
+    b.disabled=true;clearTimeout(t);try{await call('/reset',{me:k});back('Done!',2500)}catch{back('Failed',2500)}b.disabled=false;
+  };return b;
+}
+// test games: pick snowballs and shots, then a fort. Nothing is saved or sent (TEST in game.js).
+{
+  const T=document.getElementById('test'),pick={balls:'plain',n:'4'},row=(c,l)=>{const d=el('div',{className:c});d.append(...l);T.append(d)};
+  const opt=(k,l)=>row('opt',l.map(([v,s])=>el('button',{className:'btn'+(pick[k]===v?' on':''),textContent:s,onclick:e=>{pick[k]=v;for(const b of e.target.parentNode.children)b.className='btn'+(b===e.target?' on':'')}})));
+  opt('n',[['4','4 shots'],['5','5 shots']]);opt('balls',[['plain','Plain snowballs'],['all','All specials']]);
+  row('',[['start','Starter fort'],['ice','Ice fort'],['wood','Wood fort'],['mix','Mixed fort'],['brick','Brick fort']].map(([f,s])=>el('button',{className:'btn',textContent:s,onclick:()=>location.href=`./?stay&test=${f}-${pick.balls}-${pick.n}`})));
+}
 artReady.then(()=>{
   for(const k in FAMILY){
     const w=el('div',{className:'who board'}),b=el('div'),p=rows[k]=el('p',{textContent:'Loading...'});
-    b.append(el('button',{className:'btn',textContent:'Play',onclick:()=>location.href='./?stay#'+k}),el('button',{className:'btn',textContent:'Change link',onclick:()=>editTag(k,FAMILY[k].name)}));
+    b.append(el('button',{className:'btn',textContent:'Play',onclick:()=>location.href='./?stay#'+k}),el('button',{className:'btn',textContent:'Change link',onclick:()=>editTag(k,FAMILY[k].name)}),resetBtn(k));
     w.append(el('img',{src:face(k),alt:''}),el('b',{textContent:FAMILY[k].name}),p,b);document.getElementById('list').append(w);load(k);
   }
 });

@@ -235,5 +235,5 @@ $('btest').onclick=()=>{leaveBuild();foe=me;start('raid')};
 $('bdone').onclick=()=>{leaveBuild();const first=!save.built;save.built=1;keep();sfx.win();first?menu('foe'):home()};
 $('go').onclick=()=>{wake();if(picking!=='me')return start('raid');if(swapper)return swapTo(pickMe);me=pickMe;localStorage.snowme=me;enter()};
 $('swap').onclick=()=>{wake();menu('me')};$('admin').onclick=()=>location.href='admin.html';$('mytag').onclick=()=>{wake();editTag(me)};
-$('back').onclick=()=>home();$('quit').onclick=()=>foe===me&&mode==='raid'?build():home();
+$('back').onclick=()=>home();$('quit').onclick=()=>TEST?location.href='admin.html':foe===me&&mode==='raid'?build():home();
 $('look').onclick=()=>{look=look===null||look<FX-300?FX-40:null;lookUI()};

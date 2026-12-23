@@ -13,13 +13,15 @@ const DX=820,FX=610+DX,BASE=430; // how far the fort is moved away, its middle, 
 
 // ---------- save ----------
 let save,me='jacob';
+// a test game from the admin page: ?stay&test=ice-all-4 = fort, snowballs (plain or all), throws. Nothing is saved or sent.
+const TEST=(t=>t&&(([fort,balls,n])=>({fort,got:balls==='all'?[1,1,1,1]:[1,0,0,0],n:n==='5'?5:4,won:0,tries:0}))(t.split('-')))(new URLSearchParams(location.search).get('test'));
 // every person has their own save on the phone
 // one higher (here and in server.py) = everybody starts from scratch; saves of older seasons are thrown away
 try{for(const k of Object.keys(localStorage))if(/^snow(clash|out)/.test(k)&&!k.startsWith('snowclash'+SEASON+'-')&&k!=='snowout'+SEASON)localStorage.removeItem(k)}catch{}
 const FRESH=()=>({v:0,xp:0,won:0,gifts:0,opened:0,stars:{},ammo:[0,0,0,0],fort:START(),built:0,thrown:0,seen:0});
-function takeSave(o){save=FRESH();if(o&&typeof o==='object')Object.assign(save,o);oldSave();try{localStorage['snowclash'+SEASON+'-'+me]=JSON.stringify(save)}catch{}}
+function takeSave(o){save=FRESH();if(o&&typeof o==='object')Object.assign(save,o);oldSave();if(!TEST)try{localStorage['snowclash'+SEASON+'-'+me]=JSON.stringify(save)}catch{}}
 function fetchSave(){let o=null;try{o=JSON.parse(localStorage['snowclash'+SEASON+'-'+me]||'null')}catch{}takeSave(o)}
-const keep=()=>{save.v=(save.v||0)+1;try{localStorage['snowclash'+SEASON+'-'+me]=JSON.stringify(save)}catch{}push()};
+const keep=()=>{if(TEST)return;save.v=(save.v||0)+1;try{localStorage['snowclash'+SEASON+'-'+me]=JSON.stringify(save)}catch{}push()};
 
 // ---------- sound (all made in code) ----------
 let ac,master;
@@ -103,7 +105,7 @@ function load(){
   world(mine||[]);if(!mine&&!R){FORTS[Object.keys(FAMILY).indexOf(foe)%FORTS.length]();for(const o of objs)Body.translate(o,{x:DX,y:0})}
   if(R)for(const p of R.fort)spawn(p);
   shots=[];parts=[];pops=[];fly=[];trail=[];cur=null;
-  hero=R?rp.r.by:me;own=R?rp.r.to:foe;look=null;tiers=R?R.lv:save.ammo;THROWS=R?throwsOf(R.got||[1,1,1,1],R.n||5):throwsOf(save.got);
+  hero=R?rp.r.by:me;own=R?rp.r.to:foe;look=null;tiers=R?R.lv:save.ammo;THROWS=R?throwsOf(R.got||[1,1,1,1],R.n||5):throwsOf(save.got,TEST?TEST.n:4);
   for(const o of objs)if(o.kind==='boss')o.hp=o.max=BOSSHP;
   armed=false;Events.off(eng,'collisionStart');Events.on(eng,'collisionStart',hits);if(!R)for(let i=0;i<(mine?40:150);i++)Engine.update(eng,1000/120);
   objs.forEach((o,i)=>{o.no=i});sid=100;
@@ -240,11 +242,23 @@ function finish(){
   if(isTest()){$('etitle').textContent=down?'Your fort gave in!':'Your fort held!';$('stars').innerHTML=$('loot').innerHTML=$('xbar').innerHTML='';$('goals').textContent='That was only a test. Nobody saw it.';
     $('again').textContent='Back to building';$('again').onclick=build;$('next').textContent='Try again';$('next').onclick=()=>start('raid');$('end').classList.add('on');ui();return}
   const g=!count('guard'),st=down?1+g+(spare>0):0;loot+=PLAYED+(down?spare*10:0);
+  if(TEST)return testEnd(down,st);
   const had=rivals().every(k=>save.stars[k]);save.stars[foe]=Math.max(save.stars[foe]||0,st);sendRaid({me,to:foe,stars:st,left:spare,replay:rec});const champ=!had&&rivals().every(k=>save.stars[k]);
   $('etitle').textContent=champ?'You buried everyone! CHAMPION!':down?['','Got \'em!','Great attack!','PERFECT!'][st]:`${FAMILY[foe].name} survived!`;
   $('goals').innerHTML=[tick(down,`Bury ${FAMILY[foe].name} in snow`),tick(g,'Smash every snowman'),tick(down&&spare>0,'Bury them with a throw left')].join('<br>');
   $('again').textContent=st===3?'Attack again':down?'Go for 3 stars':'Try again';$('again').onclick=()=>start('raid');
   reward(st,down);
+}
+function testEnd(down,st){
+  TEST.tries++;if(down)TEST.won++;const starter=TEST.fort==='start';$('etitle').textContent=down?'Buried!':`${FAMILY[foe].name} survived!`;$('stars').innerHTML=`<i><img src="${ART.star.s}"></i>`.repeat(3);
+  $('goals').textContent=`Buried ${TEST.won} of ${TEST.tries} tries with ${TEST.n} shots`;$('loot').innerHTML=$('xbar').innerHTML='';
+  $('third').style.display=starter?'':'none';$('third').textContent='Next fort';$('third').onclick=()=>{const l=rivals();foe=l[(l.indexOf(foe)+1)%l.length];start('raid')};
+  $('again').textContent='Other tests';$('again').onclick=()=>location.href='admin.html';$('next').textContent='Try again';$('next').onclick=()=>start('raid');
+  $('end').classList.add('on');$('sign').classList.remove('on');ui();down?sfx.win():sfx.lose();[...$('stars').children].forEach((e,i)=>{if(i<st)setTimeout(()=>{e.className='y';sfx.star(i)},300+i*300)});
+}
+function testStart(){
+  me='jacob';takeSave({built:1,thrown:1,got:TEST.got});ui0();foe=rivals()[0];const f=TEST.fort;
+  world_.forts=f==='start'?{}:{[foe]:AUTO().map(p=>p.m?{...p,m:f==='mix'?p.k==='plank'?'wood':p.x<-100?'brick':'ice':f}:p)};start('raid');
 }
 function reward(st,good){
   const x0=save.xp,w0=save.won,n=Math.round(loot),got=addXp(n);keep();
@@ -430,5 +444,5 @@ addEventListener('hashchange',()=>location.reload());
 // after picking who you are: get the newest save from the server first
 async function enter(){fetchSave();makeIcons();const t=setTimeout(()=>{$('sign').textContent='Connecting...';$('sign').classList.add('on')},500);state='menu';await Promise.race([sync(),new Promise(r=>setTimeout(r,5000))]);clearTimeout(t);$('sign').classList.remove('on');home()}
 // everything must be loaded first: the pictures and the other scripts
-let last=0;Promise.all([artReady,new Promise(r=>document.readyState==='complete'?r():addEventListener('load',r))]).then(()=>{size();try{if(FAMILY[localStorage.snowme])me=localStorage.snowme}catch{}const k=tag();if(k)me=k;fetchSave();ui0();k?enter():menu('me');cam={x:k?FX-60:BASE,y:restY(),z:1};
+let last=0;Promise.all([artReady,new Promise(r=>document.readyState==='complete'?r():addEventListener('load',r))]).then(()=>{size();if(TEST)testStart();else{try{if(FAMILY[localStorage.snowme])me=localStorage.snowme}catch{}const k=tag();if(k)me=k;fetchSave();ui0();k?enter():menu('me')}const k=TEST||tag();cam={x:k?FX-60:BASE,y:restY(),z:1};
   last=performance.now();(function loop(n){const dt=Math.min(.05,Math.max(0,(n-last)/1000));last=n;update(dt);draw();requestAnimationFrame(loop)})(last);});
