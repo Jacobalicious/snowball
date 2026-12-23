@@ -2,16 +2,18 @@
 // A fort is a pile of loose pieces under real physics. save.fort is a list of {k, m, x, y, a}: kind, material, middle (0,0 = ground in the
 // middle of the fort) and angle. save.bag says how many of each you own ('plank-ice': 8). Boss = you, guard = snowman (no material).
 const SHAPE={plank:[130,26,'Plank'],long:[210,26,'Long plank'],block:[62,62,'Block'],guard:[48,68,'Snowman'],boss:[66,120,'You']},MATS=['ice','wood','brick'];
-const KEYS=['plank','long','block'].flatMap(k=>MATS.map(m=>k+'-'+m)).concat('guard'),MOST=6,UP=Math.PI/2; // MOST = how many of one wood or brick piece you can own
+const KEYS=['plank','long','block'].flatMap(k=>MATS.map(m=>k+'-'+m)).concat('guard'),MOST=12,UP=Math.PI/2; // MOST = how many of one wood or brick piece you can own
 const TIERS=['Soft snow','Packed snow','Slush','Solid ice'];
 const keyOf=p=>p.m?p.k+'-'+p.m:p.k,fromKey=key=>{const[k,m]=key.split('-');return m?{k,m}:{k}};
-const BAG=()=>({'plank-ice':8,'long-ice':3,'block-ice':6,guard:2}),START=()=>[{k:'boss',x:0,y:-60,a:0}];
-const AUTO=()=>[['block',-190,-31],['block',-190,-93],['block',-190,-155],['plank',-88,-65,UP],['plank',-58,-65,UP],['plank',58,-65,UP],['plank',88,-65,UP],['long',0,-143],['plank',-62,-221,UP],['plank',62,-221,UP],['long',0,-299],
-  ['block',175,-31],['block',175,-93],['guard',175,-158],['guard',0,-190],['boss',0,-60]].map(([k,x,y,a=0])=>k==='guard'||k==='boss'?{k,x,y,a}:{k,m:'ice',x,y,a});
+const BAG=()=>({'plank-ice':14,'long-ice':5,'block-ice':14,guard:3}),START=()=>[{k:'boss',x:0,y:-60,a:0}];
+const AUTO=()=>[['block',-252,-31],['block',-252,-93],['block',-252,-155],['block',-190,-31],['block',-190,-93],['block',-190,-155],['block',-190,-217],
+  ['plank',-88,-65,UP],['plank',-58,-65,UP],['plank',58,-65,UP],['plank',88,-65,UP],['long',0,-143],['long',0,-169],['plank',-88,-247,UP],['plank',-58,-247,UP],['plank',58,-247,UP],['plank',88,-247,UP],['long',0,-325],['long',0,-351],
+  ['block',175,-31],['block',175,-93],['block',175,-155],['block',237,-31],['block',237,-93],['guard',175,-220],['guard',237,-158],['guard',0,-216],['boss',0,-60]].map(([k,x,y,a=0])=>k==='guard'||k==='boss'?{k,x,y,a}:{k,m:'ice',x,y,a});
 // only real pieces with real numbers (forts also come in from the server)
 const clean=l=>(Array.isArray(l)?l:[]).filter(p=>p&&SHAPE[p.k]&&(p.k==='guard'||p.k==='boss'||MATS.includes(p.m))&&[p.x,p.y,p.a].every(Number.isFinite)).slice(0,90);
 // older saves: rooms, walls, upgrades and cookies become loose pieces and presents
 function oldSave(){
+  const had=!!save.bag;
   if(!save.bag){
     const b=save.bag=BAG(),o=save.mats||{},n=m=>Math.min(12,(o[m]||0)+save.fort.filter(p=>p.m===m).length),x=save.extra||{},s=save.size||0;
     for(const m of['wood','brick'])for(let i=0;i<n(m);i++){const k=(i%2?'block-':'plank-')+m;b[k]=(b[k]||0)+1}
@@ -19,6 +21,8 @@ function oldSave(){
     if('cookies'in save&&save.built)save.gifts+=clamp(Math.ceil(save.cookies/80),1,5);
     save.fort=save.built?AUTO():START();for(const k of['mats','extra','size','cookies','revenge'])delete save[k];
   }
+  // everybody got more ice on 12-23: older saves get the difference once
+  if(!save.more){if(had){const b=save.bag;b['plank-ice']=(b['plank-ice']||0)+6;b['long-ice']=(b['long-ice']||0)+2;b['block-ice']=(b['block-ice']||0)+8;b.guard=(b.guard||0)+1}save.more=1}
   if(!Array.isArray(save.got))save.got=save.ammo.map((l,i)=>i===0||l>0?1:0);
   save.fort=clean(save.fort);if(!save.fort.some(p=>p.k==='boss'))save.fort.push(START()[0]);
 }

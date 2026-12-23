@@ -95,6 +95,8 @@ const FORTS=[
     for(let i=0;i<4;i++){block(445,-24-i*48,62,48,i%2?'wood':'brick');block(775,-24-i*48,62,48,i%2?'wood':'brick')}guard(445,-192);guard(775,-192);
     P(545,0,120,'brick');P(675,0,120,'brick');B(610,-120,190,'wood');P(560,-144,130,'ice');P(660,-144,130,'ice');B(610,-274,170,'wood');boss(610,-144);},
 ];
+// every starter fort also gets a wall in front and one behind
+const WALLS=()=>{for(let i=0;i<4;i++)block(372,-24-i*48,62,48,i%2?'ice':'wood');for(let i=0;i<3;i++)block(848,-24-i*48,62,48,i%2?'ice':'wood');guard(848,-144)};
 let totals={},top0=300;
 // zoom that keeps the whole fort below the signs at the top
 const fortZ=(m,bar)=>Math.min(m,(G*H-bar*parseFloat(document.documentElement.style.fontSize))/(S*(top0+20)));
@@ -102,7 +104,7 @@ const count=k=>objs.filter(o=>o.kind===k&&!o.dead).length;
 const isTest=()=>mode==='raid'&&foe===me; // throwing at your own fort, to see if it holds
 function load(){
   const R=mode==='replay'?rp.d:null,mine=R?null:foe===me?save.fort:world_.forts[foe];
-  world(mine||[]);if(!mine&&!R){FORTS[Object.keys(FAMILY).indexOf(foe)%FORTS.length]();for(const o of objs)Body.translate(o,{x:DX,y:0})}
+  world(mine||[]);if(!mine&&!R){FORTS[Object.keys(FAMILY).indexOf(foe)%FORTS.length]();WALLS();for(const o of objs)Body.translate(o,{x:DX,y:0})}
   if(R)for(const p of R.fort)spawn(p);
   shots=[];parts=[];pops=[];fly=[];trail=[];cur=null;
   hero=R?rp.r.by:me;own=R?rp.r.to:foe;look=null;tiers=R?R.lv:save.ammo;THROWS=R?throwsOf(R.got||[1,1,1,1],R.n||5):throwsOf(save.got,TEST?TEST.n:4);
