@@ -53,7 +53,8 @@ const AMMO=[
   {k:'gift',n:'Boom Gift',r:17,d:.003,tip:'Tap in the air to explode!'},
 ];
 // which snowballs you get each raid: only plain ones at first, presents swap in the special ones (save.got)
-const ALLTHROWS=[0,1,2,3,0],throwsOf=got=>ALLTHROWS.map(i=>got[i]?i:0);let THROWS=ALLTHROWS;
+// (4 a raid; recordings from when it was 5 have no n)
+const ALLTHROWS=[0,1,2,3],throwsOf=(got,n=4)=>[...ALLTHROWS,0].slice(0,n).map(i=>got[i]?i:0);let THROWS=ALLTHROWS;
 const MAT={ice:{hp:9,d:.0009,fr:.35},wood:{hp:27,d:.001,fr:.7},brick:{hp:48,d:.0014,fr:.9}};
 let eng,objs=[],shots=[],parts=[],pops=[],fly=[],foe='mom',mode='raid',hero='jacob',own='mom',tiers=[0,0,0,0],look=null,state='menu',used=[],sel=0,drag=null,pull={x:0,y:0},armT=0,
   shake=0,slow=1,slowT=0,time=0,loot=0,shown=0,combo=0,comboT=0,bubble=null,armed=false,flightT=0,calm=0,cam={x:BASE,y:0,z:1},camGoal=null,intro=0,ending=0,sinceShot=0,acc=0,heroJump=0,trail=[];
@@ -102,11 +103,11 @@ function load(){
   world(mine||[]);if(!mine&&!R){FORTS[Object.keys(FAMILY).indexOf(foe)%FORTS.length]();for(const o of objs)Body.translate(o,{x:DX,y:0})}
   if(R)for(const p of R.fort)spawn(p);
   shots=[];parts=[];pops=[];fly=[];trail=[];cur=null;
-  hero=R?rp.r.by:me;own=R?rp.r.to:foe;look=null;tiers=R?R.lv:save.ammo;THROWS=throwsOf(R?R.got||[1,1,1,1]:save.got);
+  hero=R?rp.r.by:me;own=R?rp.r.to:foe;look=null;tiers=R?R.lv:save.ammo;THROWS=R?throwsOf(R.got||[1,1,1,1],R.n||5):throwsOf(save.got);
   for(const o of objs)if(o.kind==='boss')o.hp=o.max=BOSSHP;
   armed=false;Events.off(eng,'collisionStart');Events.on(eng,'collisionStart',hits);if(!R)for(let i=0;i<(mine?40:150);i++)Engine.update(eng,1000/120);
   objs.forEach((o,i)=>{o.no=i});sid=100;
-  if(!R)rec={lv:save.ammo.slice(),got:save.got.slice(),fort:objs.map(o=>({k:o.kind,m:o.m,w:o.w,h:o.h,x:Math.round(o.position.x-FX),y:Math.round(o.position.y),a:+o.angle.toFixed(2)})),t:[]};
+  if(!R)rec={n:THROWS.length,lv:save.ammo.slice(),got:save.got.slice(),fort:objs.map(o=>({k:o.kind,m:o.m,w:o.w,h:o.h,x:Math.round(o.position.x-FX),y:Math.round(o.position.y),a:+o.angle.toFixed(2)})),t:[]};
   armed=true;used=[];sel=0;loot=shown=0;combo=0;pull={x:0,y:0};drag=null;bubble=null;ending=0;slow=1;state='intro';intro=0;calm=0;acc=0;
   top0=Math.max(...objs.map(o=>-o.bounds.min.y+(o.kind==='boss'?50:0)));spare=0;totals={guard:count('guard'),block:count('block')};
   $('sign').textContent=R?`${FAMILY[hero].name} attacks ${own===me?'your fort':FAMILY[own].name}!`:isTest()?'Can your fort take it?':`Bury ${FAMILY[foe].name} in snow!`;$('sign').classList.add('on');$('hint').textContent='';ui();
