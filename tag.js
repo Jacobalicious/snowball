@@ -10,7 +10,7 @@ async function call(path,body){
   const el=(t,c,s)=>{const e=document.createElement(t);if(c)e.className=c;if(s)e.textContent=s;return e};
   const box=el('div'),card=el('div','board');box.id='tagbox';box.append(card);let touched=false,nfc=null;
   addEventListener('pointerdown',()=>touched=true,{once:true,capture:true});
-  const plain=new URL('./',location.href).href,isGame=u=>u.split(/[?#]/)[0]===plain;
+  const plain=new URL('./',location.href).href,isGame=u=>[plain,'https://jacobalicious.github.io/christmas-shopping/game/'].includes(u.split(/[?#]/)[0]);
   const close=()=>{if(nfc)nfc.abort();box.remove();dispatchEvent(new Event('tagclosed'))};
   const open=(...kids)=>{card.replaceChildren(...kids);document.body.append(box)};
   const btn=(s,f,c='btn')=>{const b=el('button',c,s);b.onclick=f;return b};

@@ -414,7 +414,7 @@ function goalUI(){
 }
 let picking='me',pickMe=me,swapper=new URLSearchParams(location.search).has('stay'); // swapper = Jacob's phone: home has a button to play as someone else
 function menu(m){
-  away('menu');picking=m;pickMe=me;show('pick');const mine=m==='me';$('pick').classList.toggle('foe',!mine);$('ask').textContent=mine?swapper?'Play as who?':'Who are you?':'Who do you want to bury?';$('go').textContent=mine?'Ready!':'Attack!';$('back').style.display=mine&&!swapper?'none':'';
+  away('menu');picking=m;pickMe=me;show('pick');const mine=m==='me';$('pick').classList.toggle('foe',!mine);$('ask').textContent=mine?swapper?'Play as who?':'Who are you?':'Who do you want to attack?';$('go').textContent=mine?'Ready!':'Attack!';$('back').style.display=mine&&!swapper?'none':'';
   const list=mine?Object.keys(FAMILY):rivals();if(!mine)foe=list.find(k=>!save.stars[k])||(list.includes(foe)?foe:list[0]);
   $('grid').innerHTML='';for(const id of list){
     const b=document.createElement('button'),v=document.createElement('canvas'),l=document.createElement('span');v.width=v.height=260;const x=v.getContext('2d');x.translate(130,254);x.scale(1.95,1.95);drawChibi(x,id);l.textContent=FAMILY[id].name;b.append(v,l);
