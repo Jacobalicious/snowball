@@ -1,0 +1,30 @@
+// The family server (server/server.py): everybody's save and fort, and recordings of every attack.
+let world_={forts:{},raids:[]},online=false,pushT=0,syncing=null,wantPush=false;
+// your save goes to the server a moment after every change
+function push(){wantPush=true;clearTimeout(pushT);pushT=setTimeout(pushNow,1200)}
+async function pushNow(){clearTimeout(pushT);if(!wantPush)return;const who=me,s=JSON.stringify(save);wantPush=false;try{await call('/save',{me:who,save:JSON.parse(s)})}catch{wantPush=true}}
+// attacks that could not be sent yet wait on the phone
+const outbox=()=>{try{return JSON.parse(localStorage['snowout'+SEASON]||'[]')}catch{return[]}},setOut=l=>{try{localStorage['snowout'+SEASON]=JSON.stringify(l)}catch{}};
+let sending=false;
+async function flush(){if(sending)return;sending=true;try{let l;while((l=outbox()).length){await call('/raid',l[0]);setOut(outbox().slice(1))}}catch(e){if(String(e.message)==='400')setOut(outbox().slice(1))}sending=false}
+function sendRaid(r){setOut(outbox().concat(r).slice(-4));flush()}
+function sync(){return syncing||(syncing=(async()=>{const who=me;try{
+  const w=await call('/state?me='+who);if(who!==me)return;online=true;
+  const forts={};for(const k in w.forts)if(FAMILY[k])forts[k]=clean(w.forts[k]);
+  world_={forts,raids:w.raids.filter(r=>FAMILY[r.by]&&FAMILY[r.to])};
+  // the newest save wins: on a new phone that is the one from the server
+  if(w.save&&(w.save.v||0)>(save.v||0)&&['home','menu','story'].includes(state)){takeSave(w.save);makeIcons();if(state==='home')home()}
+  else if((save.v||0)>((w.save||{}).v||0)){wantPush=true;pushNow()}
+  // XP for every attack your fort survived
+  const mine=world_.raids.filter(r=>r.to===me&&r.id>(save.seen||0));if(mine.length&&state==='home'&&(!swapper||me==='jacob')){ // not when Jacob is only looking: it stays for the real owner
+    save.seen=Math.max(...mine.map(r=>r.id));const held=mine.filter(r=>!r.stars).length;if(held){addXp(40*held);note_(`Your fort held ${held===1?'':held+' times '}while you were away! +${40*held} XP`)}keep()}
+  flush();
+}catch{online=false}finally{syncing=null}if(state==='home'&&save.built)homeUI()})())}
+function note_(s){$('sign').textContent=s;$('sign').classList.add('on');sfx.star(1);setTimeout(()=>{if(state==='home')$('sign').classList.remove('on')},3800)}
+setInterval(()=>{if(state==='home'&&!document.hidden)sync();else if(wantPush)pushNow()},6000); // the server allows 120 calls a minute per wifi
+for(const e of['focus','pageshow','online'])addEventListener(e,()=>{if(state==='home')sync()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pushNow();else if(state==='home')sync()});
+async function watch(r){
+  $('sign').textContent='Loading the replay...';$('sign').classList.add('on');
+  try{const d=await call('/replay?id='+r.id);if(state==='home'||state==='end')playback(r,d)}catch{$('sign').textContent='Could not load it. Try again!';setTimeout(()=>$('sign').classList.remove('on'),2000)}
+}

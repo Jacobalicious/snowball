@@ -1,0 +1,42 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Snowball Clash admin</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;background:#a0cdf2;color:#5b3a1c;font:400 19px/1.15 Lucky,"Arial Rounded MT Bold",system-ui,sans-serif;padding:20px 12px 30px}
+h1,h2{font-weight:400}h1{text-align:center;font-size:32px;margin-bottom:14px}
+button{border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+.btn{color:#fff3dc;background:var(--wood) 0 0/100% 100%;white-space:nowrap}.btn:active{transform:translateY(2px)}.btn:disabled{opacity:.45}
+.board{background:var(--board) 0 0/100% 100%;color:#fff3dc}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));gap:12px;max-width:1080px;margin:auto}
+.who{display:grid;grid-template-columns:76px 1fr;gap:4px 14px;align-items:center;padding:18px 20px 16px}
+.who img{width:76px;height:76px;grid-row:1/3}.who b{font-weight:400;font-size:24px;align-self:end}.who p{font-size:16px;color:#f3d9b0;align-self:start;overflow-wrap:anywhere}.who p.on{color:#ffd23e}
+.who div{grid-column:1/3;display:flex;gap:8px;margin-top:4px}.who .btn{flex:1;font-size:17px;padding:13px 6px 9px}
+/* the link box (tag.js), same as in the game */
+#tagbox{position:fixed;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;padding:12px;background:#a0cdf2;overflow:auto;touch-action:auto;font:400 19px/1.15 Lucky,"Arial Rounded MT Bold",system-ui,sans-serif}
+#tagbox .board{width:min(400px,100%);margin:auto;padding:34px 30px 28px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+#tagbox h2{font-size:30px}#tagbox .url{color:#ffd23e;overflow-wrap:anywhere}#tagbox p:empty{display:none}#tagbox .tip{font-size:15px;overflow-wrap:anywhere;color:#f3d9b0}
+#tagbox .btn{font-size:20px;padding:15px 22px 10px;text-decoration:none}#tagbox .btn.main{font-size:25px;padding:18px 34px 12px}#tagbox .btn.sm{font-size:16px;padding:12px 18px 8px}
+#tagbox input{width:100%;border:0;border-radius:10px;padding:13px 14px 10px;font:inherit;font-size:18px;background:#fff3dc;color:#5b3a1c;outline:none;touch-action:auto;user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}
+@media(max-height:430px){#tagbox .board{width:min(560px,100%);padding:20px 30px 16px;gap:7px}#tagbox h2{font-size:24px}#tagbox .btn,#tagbox .btn.main{font-size:18px;padding:11px 20px 7px}}
+</style></head><body>
+<h1>Admin</h1><div id="list"></div>
+<script src="tag.js"></script><script src="art.js"></script><script src="chibi.js"></script><script>
+// Everybody's tag link in one place. Play opens the game as that person and never forwards (?stay).
+for(const[k,n]of[['--wood','wood-h0'],['--board','wood-q0']])document.documentElement.style.setProperty(k,`url(${ART[n].s})`);
+const face=id=>{const v=document.createElement('canvas');v.width=v.height=192;const x=v.getContext('2d');x.scale(2,2);x.translate(48,103);x.scale(.92,.92);drawChibi(x,id);return v.toDataURL()};
+const el=(t,p={})=>Object.assign(document.createElement(t),p),rows={};
+async function load(k){
+  const p=rows[k];
+  try{const u=(await call('/tag?me='+k)).url;p.textContent=u?'Opens '+u.replace(/^https?:\/\/(www\.)?/,'').replace(/\/$/,''):'Opens the game';p.className=u?'on':''}
+  catch{p.textContent='No connection to the server.';p.className=''}
+}
+artReady.then(()=>{
+  for(const k in FAMILY){
+    const w=el('div',{className:'who board'}),b=el('div'),p=rows[k]=el('p',{textContent:'Loading...'});
+    b.append(el('button',{className:'btn',textContent:'Play',onclick:()=>location.href='./?stay#'+k}),el('button',{className:'btn',textContent:'Change link',onclick:()=>editTag(k,FAMILY[k].name)}));
+    w.append(el('img',{src:face(k),alt:''}),el('b',{textContent:FAMILY[k].name}),p,b);document.getElementById('list').append(w);load(k);
+  }
+});
+// a link saves itself a moment after the box closes
+addEventListener('tagclosed',()=>setTimeout(()=>Object.keys(rows).forEach(load),700));
+</script></body></html>
