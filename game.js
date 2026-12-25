@@ -97,14 +97,14 @@ const FORTS=[
 ];
 // every starter fort also gets a wall in front and one behind
 const WALLS=()=>{for(let i=0;i<4;i++)block(372,-24-i*48,62,48,i%2?'ice':'wood');for(let i=0;i<3;i++)block(848,-24-i*48,62,48,i%2?'ice':'wood');guard(848,-144)};
-let totals={},top0=300;
+let totals={},top0=300,foeV=0; // foeV = the version of the fort you are attacking
 // zoom that keeps the whole fort below the signs at the top
 const fortZ=(m,bar)=>Math.min(m,(G*H-bar*parseFloat(document.documentElement.style.fontSize))/(S*(top0+20)));
 const count=k=>objs.filter(o=>o.kind===k&&!o.dead).length;
 const isTest=()=>mode==='raid'&&foe===me; // throwing at your own fort, to see if it holds
 function load(){
   const R=mode==='replay'?rp.d:null,mine=R?null:foe===me?save.fort:world_.forts[foe];
-  world(mine||[]);if(!mine&&!R){FORTS[Object.keys(FAMILY).indexOf(foe)%FORTS.length]();WALLS();for(const o of objs)Body.translate(o,{x:DX,y:0})}
+  foeV=world_.vers[foe]||0;world(mine||[]);if(!mine&&!R){FORTS[Object.keys(FAMILY).indexOf(foe)%FORTS.length]();WALLS();for(const o of objs)Body.translate(o,{x:DX,y:0})}
   if(R)for(const p of R.fort)spawn(p);
   shots=[];parts=[];pops=[];fly=[];trail=[];cur=null;
   hero=R?rp.r.by:me;own=R?rp.r.to:foe;look=null;tiers=R?R.lv:save.ammo;THROWS=R?throwsOf(R.got||[1,1,1,1],R.n||5):throwsOf(save.got,TEST?TEST.n:4);
@@ -245,7 +245,7 @@ function finish(){
     $('again').textContent='Back to building';$('again').onclick=build;$('next').textContent='Try again';$('next').onclick=()=>start('raid');$('end').classList.add('on');ui();return}
   const g=!count('guard'),st=down?1+g+(spare>0):0;loot+=PLAYED+(down?spare*10:0);
   if(TEST)return testEnd(down,st);
-  const had=rivals().every(k=>save.stars[k]);save.stars[foe]=Math.max(save.stars[foe]||0,st);sendRaid({me,to:foe,stars:st,left:spare,replay:rec});const champ=!had&&rivals().every(k=>save.stars[k]);
+  const had=rivals().every(k=>save.stars[k]);save.stars[foe]=Math.max(save.stars[foe]||0,st);world_.tried[foe]=foeV;sendRaid({me,to:foe,fv:foeV,stars:st,left:spare,replay:rec});const champ=!had&&rivals().every(k=>save.stars[k]);
   $('etitle').textContent=champ?'You buried everyone! CHAMPION!':down?['','Got \'em!','Great attack!','PERFECT!'][st]:`${FAMILY[foe].name} survived!`;
   $('goals').innerHTML=[tick(down,`Bury ${FAMILY[foe].name} in snow`),tick(g,'Smash every snowman'),tick(down&&spare>0,'Bury them with a throw left')].join('<br>');
   $('again').textContent=st===3?'Attack again':down?'Go for 3 stars':'Try again';$('again').onclick=()=>start('raid');
@@ -279,7 +279,7 @@ function update(dt){
   const ds=dt*slow*60;
   for(const p of parts){p.x+=p.vx*ds;p.y+=p.vy*ds;p.vy+=(p.sq?.3:.06)*ds;p.vx*=Math.pow(.97,ds);p.l-=dt*slow*p.d;if(p.sq){p.a+=p.s*ds;if(p.y>-3){p.y=-3;p.vy*=-.35;p.vx*=.7}}}
   parts=parts.filter(p=>p.l>0);
-  if(['menu','home','gift','build'].includes(state)){if(state==='build')buildTick(dt);const z=state==='build'?buildZ():1,x=state==='build'?FX:state==='home'?FX-60:BASE,k=1-Math.pow(.01,dt);cam.x+=(x-cam.x)*k;cam.z+=(z-cam.z)*k;cam.y+=(restY(z)-cam.y)*k;if(state!=='build')return;for(const p of pops)p.t+=dt;return}
+  if(['menu','home','lead','gift','build'].includes(state)){if(state==='build')buildTick(dt);const z=state==='build'?buildZ():1,x=state==='build'?FX:state==='home'?FX-60:BASE,k=1-Math.pow(.01,dt);cam.x+=(x-cam.x)*k;cam.z+=(z-cam.z)*k;cam.y+=(restY(z)-cam.y)*k;if(state!=='build')return;for(const p of pops)p.t+=dt;return}
   acc+=dt*slow;let n=0;while(acc>1/120&&n++<8){step();acc-=1/120}if(n>8)acc=0;
   for(const p of pops)p.t+=dt;pops=pops.filter(p=>p.t<(p.ring?.4:1.1));
   for(const o of objs)if(o.face>0)o.face-=dt;
@@ -435,7 +435,7 @@ function menu(m){
   const list=mine?Object.keys(FAMILY):rivals();if(!mine)foe=list.find(k=>!save.stars[k])||(list.includes(foe)?foe:list[0]);
   $('grid').innerHTML='';for(const id of list){
     const b=document.createElement('button'),v=document.createElement('canvas'),l=document.createElement('span');v.width=v.height=260;const x=v.getContext('2d');x.translate(130,254);x.scale(1.95,1.95);drawChibi(x,id);l.textContent=FAMILY[id].name;b.append(v,l);
-    if(!mine){const s=document.createElement('small');s.innerHTML=`<img src="${ART.star.s}">`.repeat(save.stars[id]||0);b.append(s)}
+    if(!mine){const s=document.createElement('small');s.innerHTML=`<img src="${ART.star.s}">`.repeat(save.stars[id]||0)||(newFort(id)?'<i class="new">New fort!</i>':'');b.append(s)}
     b.className=(mine?me:foe)===id?'on':'';b.onclick=()=>{wake();tone(560,.08,{type:'triangle',v:.2});mine?pickMe=id:foe=id;$('grid').querySelectorAll('button').forEach(e=>e.className='');b.className='on'};$('grid').append(b)}
 }
 document.addEventListener('gesturestart',e=>e.preventDefault());document.addEventListener('contextmenu',e=>e.preventDefault());

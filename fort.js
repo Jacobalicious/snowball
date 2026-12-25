@@ -163,7 +163,7 @@ function buildUI(){
   }
   for(const b of T.children){const n=has(b.dataset.k);b.lastChild.textContent=n;b.className=n>0?'':'none'}
 }
-function show(id){for(const s of['pick','home','story','gift','build','end'])$(s).classList.toggle('on',s===id);$('bar').style.display=id==='build'?'flex':'none';$('sign').classList.remove('on');ui()}
+function show(id){for(const s of['pick','home','lead','story','gift','build','end'])$(s).classList.toggle('on',s===id);$('bar').style.display=id==='build'?'flex':'none';$('sign').classList.remove('on');ui()}
 const away=st=>{state=st;objs=[];shots=[];parts=[];pops=[];fly=[];trail=[];bubble=null;camGoal=null;slow=1;slowT=0;shake=0;fl=press=twist=null;rp=null;cur=null;hero=me;own=me;drag=null;pull={x:0,y:0}};
 function build(){away('build');past=[];world(save.fort);awake=0;noteT=0;acc=0;show('build');buildUI()}
 const rivals=()=>Object.keys(FAMILY).filter(k=>k!==me);
@@ -180,6 +180,11 @@ function homeUI(){
   // who attacked your fort, newest first
   const L=world_.raids.filter(r=>r.to===me).slice(0,3),e=$('log');e.innerHTML=`<h2>${online?L.length?'Attacks on your fort':'No attacks on your fort yet':'No connection to the server'}</h2>`;
   if(online)for(const r of L){const d=document.createElement('p'),b=document.createElement('button');faces[r.by]=faces[r.by]||portrait(r.by);d.innerHTML=`<img src="${faces[r.by]}"><span>${FAMILY[r.by].name}<small>${r.stars?'buried you!':'could not bury you'}</small></span>`;b.className='buy';b.textContent='Watch';b.onclick=()=>{wake();watch(r)};d.append(b);e.append(d)}
+}
+// everybody's stars on the forts as they are now. The same number of stars = the same place.
+function lead(){
+  away('lead');show('lead');const L=Object.keys(FAMILY).map(k=>{const s=Object.values(k===me?save.stars:world_.board[k]||{}).filter(Boolean);return{k,st:s.reduce((a,b)=>a+b,0),n:s.length}}).sort((a,b)=>b.st-a.st||b.n-a.n);
+  $('rows').innerHTML=L.map(({k,st,n})=>{faces[k]=faces[k]||portrait(k);return`<p class="${k===me?'me':''}"><b>${st?1+L.filter(o=>o.st>st).length:'-'}</b><img src="${faces[k]}"><span>${FAMILY[k].name}${k!==me&&newFort(k)?' <i class="new">New fort!</i>':''}<small>buried ${n} of 8</small></span><img class="s" src="${ART.star.s}"><b>${st}</b></p>`}).join('');
 }
 function story(){
   away('home');show('story');$('tale').innerHTML=`<h2>${FAMILY[me].name}, it's a snowball war!</h2>`+[[ART['ice-q0'].s,'Build a fort to hide in.'],[icons[0],'Then attack everyone else\'s!'],[ART.gift.s,'Every game gets you closer to a present.']].map(([i,s])=>`<p><img src="${i}">${s}</p>`).join('');
@@ -239,5 +244,5 @@ $('btest').onclick=()=>{leaveBuild();foe=me;start('raid')};
 $('bdone').onclick=()=>{leaveBuild();const first=!save.built;save.built=1;keep();sfx.win();first?menu('foe'):home()};
 $('go').onclick=()=>{wake();if(picking!=='me')return start('raid');if(swapper)return swapTo(pickMe);me=pickMe;localStorage.snowme=me;enter()};
 $('swap').onclick=()=>{wake();menu('me')};$('admin').onclick=()=>location.href='admin.html';$('mytag').onclick=()=>{wake();editTag(me)};
-$('back').onclick=()=>home();$('quit').onclick=()=>TEST?location.href='admin.html':foe===me&&mode==='raid'?build():home();
+$('back').onclick=()=>home();$('hlead').onclick=()=>{wake();lead()};$('lback').onclick=()=>home();$('quit').onclick=()=>TEST?location.href='admin.html':foe===me&&mode==='raid'?build():home();
 $('look').onclick=()=>{look=look===null||look<FX-300?FX-40:null;lookUI()};

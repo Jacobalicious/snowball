@@ -26,7 +26,7 @@ h1,h2{font-weight:400}
 #ammo button.on{transform:translateY(-.7rem) scale(1.06);box-shadow:0 0 0 .3rem #ffd23e;border-radius:1rem}#ammo button.used{opacity:.35;pointer-events:none}
 #look{position:absolute;right:var(--r);bottom:calc(var(--b) + .4rem)}
 #hint{position:absolute;left:0;right:0;top:6.4rem;text-align:center;font-size:1.9rem;pointer-events:none}
-#sign{position:absolute;left:50%;top:6.2rem;transform:translate(-50%,-14rem);transition:transform .35s cubic-bezier(.3,1.4,.5,1);padding:1.7rem 3rem 1.1rem;font-size:2.8rem;color:#fff3dc;background:var(--wood) 0 0/100% 100%;pointer-events:none;white-space:nowrap}
+#sign{position:absolute;z-index:2;left:50%;top:6.2rem;transform:translate(-50%,-14rem);transition:transform .35s cubic-bezier(.3,1.4,.5,1);padding:1.7rem 3rem 1.1rem;font-size:2.8rem;color:#fff3dc;background:var(--wood) 0 0/100% 100%;pointer-events:none;white-space:nowrap}
 #sign.on{transform:translate(-50%,0)}
 .scr{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center}.scr.on{display:flex}
 .board{background:var(--board) 0 0/100% 100%;color:#fff3dc}
@@ -46,6 +46,10 @@ h1,h2{font-weight:400}
 #log{position:absolute;right:var(--r);top:1.2rem;width:27rem;padding:1.8rem 1.6rem 1.4rem;text-align:left}#log h2{font-size:1.6rem;text-align:center}#log p{display:flex;align-items:center;gap:.8rem;margin-top:.9rem;font-size:1.7rem}#log img{width:3.4rem;height:3.4rem}#log span{flex:1}#log small{display:block;font-size:1.25rem;color:#f3d9b0;margin-top:.2rem}#log .buy{font-size:1.5rem;padding:.8rem 1rem .5rem}#grid em.own{color:#c23a45}
 #story .board,#end .card{padding:2.4rem 3.4rem 2rem;display:flex;flex-direction:column;align-items:center}
 #story p{display:flex;align-items:center;gap:1.2rem;font-size:1.9rem;text-align:left;width:100%;margin-top:1rem}#story p img{width:4rem;height:4rem;object-fit:contain}#story h2{font-size:2.6rem}
+/* leaderboard */
+.new{font-style:normal;font-size:1.3rem;line-height:1;color:#5b3a1c;background:#ffd23e;border-radius:.8rem;padding:.45rem .7rem .2rem;white-space:nowrap;display:inline-block;vertical-align:.1rem}
+#lead{gap:.9rem}#lead .ttl{font-size:3rem}#rows{display:grid;grid-template-rows:repeat(5,auto);grid-auto-flow:column;grid-auto-columns:32rem;gap:.3rem 2.4rem;padding:1.9rem 2.4rem 1.5rem;text-align:left}
+#rows p{display:flex;align-items:center;gap:.8rem;font-size:1.9rem;height:4.1rem}#rows p.me{color:#ffd23e}#rows b{font-weight:400;min-width:2.2rem;text-align:center}#rows img{width:3.6rem;height:3.6rem}#rows img.s{width:2rem;height:2rem;margin-top:-.4rem}#rows span{flex:1}#rows small{display:block;font-size:1.2rem;color:#f3d9b0}
 #story,#end{background:rgba(160,205,242,.55);gap:1.2rem}
 /* XP bar and presents */
 .xb{position:relative;display:block;flex:1;height:1.7rem;border-radius:.9rem;background:#5b3a1c;overflow:hidden}.xb u{position:absolute;left:0;top:0;bottom:0;background:#ffd23e;border-radius:.9rem}
@@ -82,7 +86,8 @@ h1,h2{font-weight:400}
 <div class="top" id="hud"><button class="pill rnd" id="quit">X</button><div class="pill" id="goalbar"></div><div class="pill" id="jar"></div></div>
 <div id="hint"></div><div id="ammo"></div><button class="btn sm" id="look"></button><div id="sign"></div>
 <div class="scr" id="pick"><h1 id="ttl">Snowball Clash</h1><h2 id="ask"></h2><div id="grid"></div><div class="rowb"><button class="btn" id="back">Back</button><button class="btn" id="go"></button></div></div>
-<div class="scr" id="home"><h1 class="ttl">Snowball Clash</h1><div id="prog"></div><button class="btn main" id="hraid">Attack!</button><button class="btn" id="hfort">My fort</button><button class="btn" id="hgift"></button><div class="board" id="log"></div><div id="corner"><button class="btn sm" id="mytag">My tag</button><button class="btn sm" id="swap">Swap player</button><button class="btn sm" id="admin">Admin</button></div></div>
+<div class="scr" id="home"><h1 class="ttl">Snowball Clash</h1><div id="prog"></div><button class="btn main" id="hraid">Attack!</button><button class="btn" id="hfort">My fort</button><button class="btn" id="hgift"></button><div class="board" id="log"></div><div id="corner"><button class="btn sm" id="hlead">Leaderboard</button><button class="btn sm" id="mytag">My tag</button><button class="btn sm" id="swap">Swap player</button><button class="btn sm" id="admin">Admin</button></div></div>
+<div class="scr" id="lead"><h1 class="ttl">Leaderboard</h1><div class="board" id="rows"></div><button class="btn" id="lback">Back</button></div>
 <div class="scr" id="story"><div class="board" id="tale"></div><button class="btn main" id="sgo">Build my fort</button></div>
 <div class="scr" id="gift"><button id="gbox"><img alt="Present"></button><div id="gask"></div><div id="gwin"><div class="board"><div id="grare"></div><img id="gimg" alt=""><div id="gname"></div><div id="gsub"></div></div><div class="rowb"><button class="btn" id="guse">To my fort</button><button class="btn" id="gnext"></button></div></div></div>
 <div class="scr" id="build"><div id="tray"></div><div id="hand"><button class="btn" id="hturn">Turn</button><button class="btn sm" id="hdrop">Let go</button><button class="btn sm" id="haway">Put away</button></div></div>
