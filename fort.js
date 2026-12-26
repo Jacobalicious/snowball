@@ -173,7 +173,7 @@ function home(){
   away('home');show('home');homeUI();sync();
 }
 function homeUI(){
-  if(me==='jacob')swapper=true;$('swap').style.display=$('admin').style.display=swapper?'':'none';
+  $('swap').style.display=$('admin').style.display=swapper?'':'none';
   const beat=rivals().filter(k=>save.stars[k]).length,st=rivals().reduce((n,k)=>n+(save.stars[k]||0),0);
   $('prog').innerHTML=(beat===8?`${FAMILY[me].name}, Snowball Champion!`:`${FAMILY[me].name}: buried ${beat} of 8`)+` &nbsp;<img src="${ART.star.s}"> ${st}/24`;
   const g=$('hgift');g.className='btn'+(save.gifts?' ready':'');g.innerHTML=save.gifts?`${GIFT}Open present!${save.gifts>1?` (${save.gifts})`:''}`:barHTML(save.xp,save.won);g.disabled=!save.gifts;
@@ -242,7 +242,7 @@ $('bauto').onclick=()=>{if(save.fort.length>1&&!sure){sure=1;$('bauto').textCont
 $('bundo').onclick=undo;$('hturn').onpointerdown=e=>{e.stopPropagation();turn()};$('hdrop').onclick=letFall;$('haway').onclick=putAway;
 $('btest').onclick=()=>{leaveBuild();foe=me;start('raid')};
 $('bdone').onclick=()=>{leaveBuild();const first=!save.built;save.built=1;keep();sfx.win();first?menu('foe'):home()};
-$('go').onclick=()=>{wake();if(picking!=='me')return start('raid');if(swapper)return swapTo(pickMe);me=pickMe;localStorage.snowme=me;enter()};
+$('go').onclick=()=>{wake();if(picking!=='me')return start('raid');swapTo(pickMe)};
 $('swap').onclick=()=>{wake();menu('me')};$('admin').onclick=()=>location.href='admin.html';$('mytag').onclick=()=>{wake();editTag(me)};
 $('back').onclick=()=>home();$('hlead').onclick=()=>{wake();lead()};$('lback').onclick=()=>home();$('quit').onclick=()=>TEST?location.href='admin.html':foe===me&&mode==='raid'?build():home();
 $('look').onclick=()=>{look=look===null||look<FX-300?FX-40:null;lookUI()};

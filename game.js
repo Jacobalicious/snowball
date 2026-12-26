@@ -429,7 +429,7 @@ function goalUI(){
   if(mode==='replay'){$('goalbar').innerHTML=`<b><img src="${faces[own]}">${count('boss')?own===me?'You':FAMILY[own].name:'Buried!'}</b><b><img src="${icons[0]}">${THROWS.length-used.filter(Boolean).length} to go</b>`;return}
   $('goalbar').innerHTML=row(faces[own],!count('boss'),'Bury')+row(ART.snowman.s,!g,`${totals.guard-g}/${totals.guard}`);
 }
-let picking='me',pickMe=me,swapper=new URLSearchParams(location.search).has('stay'); // swapper = Jacob's phone: home has a button to play as someone else
+let picking='me',pickMe=me,swapper=!!ADMIN; // swapper = the admin's phone: home has a button to play as someone else
 function menu(m){
   away('menu');picking=m;pickMe=me;show('pick');const mine=m==='me';$('pick').classList.toggle('foe',!mine);$('ask').textContent=mine?swapper?'Play as who?':'Who are you?':'Who do you want to attack?';$('go').textContent=mine?'Ready!':'Attack!';$('back').style.display=mine&&!swapper?'none':'';
   const list=mine?Object.keys(FAMILY):rivals();if(!mine)foe=list.find(k=>!save.stars[k])||(list.includes(foe)?foe:list[0]);
@@ -440,11 +440,12 @@ function menu(m){
 }
 document.addEventListener('gesturestart',e=>e.preventDefault());document.addEventListener('contextmenu',e=>e.preventDefault());
 
-// The NFC tag's link says who you are: game/#ben. Without a name in the link, you pick.
-const tag=()=>{const k=decodeURIComponent(location.hash.slice(1)).toLowerCase();return FAMILY[k]?k:null};
+// The NFC tag's link says who you are (WHO in tag.js). No working link = no game: nobody can pick a name.
+function locked(off){state='menu';show('pick');$('pick').classList.remove('foe');$('grid').innerHTML='';$('go').style.display=$('back').style.display='none';
+  $('ask').innerHTML=off?'No connection. Try again!':'Tap your figure to play!<br><small>Old link? Ask Jacob for your new one.</small>'}
 addEventListener('hashchange',()=>location.reload());
 // after picking who you are: get the newest save from the server first
 async function enter(){fetchSave();makeIcons();const t=setTimeout(()=>{$('sign').textContent='Connecting...';$('sign').classList.add('on')},500);state='menu';await Promise.race([sync(),new Promise(r=>setTimeout(r,5000))]);clearTimeout(t);$('sign').classList.remove('on');home()}
 // everything must be loaded first: the pictures and the other scripts
-let last=0;Promise.all([artReady,new Promise(r=>document.readyState==='complete'?r():addEventListener('load',r))]).then(()=>{size();if(TEST)testStart();else{try{if(FAMILY[localStorage.snowme])me=localStorage.snowme}catch{}const k=tag();if(k)me=k;fetchSave();ui0();k?enter():menu('me')}const k=TEST||tag();cam={x:k?FX-60:BASE,y:restY(),z:1};
+let last=0;Promise.all([artReady,new Promise(r=>document.readyState==='complete'?r():addEventListener('load',r)),WHO]).then(([,,k])=>{const off=k==='offline';if(!FAMILY[k])k=null;size();if(TEST)testStart();else{if(k)me=k;fetchSave();ui0();k?enter():ADMIN?menu('me'):locked(off)}cam={x:TEST||k?FX-60:BASE,y:restY(),z:1};
   last=performance.now();(function loop(n){const dt=Math.min(.05,Math.max(0,(n-last)/1000));last=n;update(dt);draw();requestAnimationFrame(loop)})(last);});

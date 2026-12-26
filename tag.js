@@ -1,8 +1,13 @@
-// The figure's NFC tag always opens this page (game/#ben). If that person picked their own link, the page forwards there.
+// The figure's NFC tag always opens this page with that person's secret key (game/#k7x...): the key is who you are, the server checks it. If that person picked their own link, the page forwards there.
 // Android phones can also write the link on the tag itself (Web NFC); iPhones do not let websites do that.
 // Used by the game and by admin.html. Season: raise it here AND in server/server.py to reset everybody.
 const SEASON=3,SERVER='https://cat.tail50ab6c.ts.net:10000',LOCAL=['localhost','127.0.0.1'].includes(location.hostname),API=LOCAL?`http://127.0.0.1:${+location.port+1}`:SERVER;
+const HASH=location.hash.slice(1).toLowerCase(),IS_KEY=/^[a-z0-9]{12}$/.test(HASH),ON_ADMIN=/\/admin(\.html)?$/.test(location.pathname),kept=k=>{try{return localStorage[k]||''}catch{return''}},keepIt=(k,v)=>{try{v?localStorage[k]=v:localStorage.removeItem(k)}catch{}};
+// admin.html#<admin key> once, and that phone is the admin's. A person's key is remembered too, so the plain link works after one tap.
+if(ON_ADMIN&&IS_KEY){keepIt('snowadmin',HASH);history.replaceState(null,'',location.pathname)}
+const ADMIN=kept('snowadmin'),KEY=IS_KEY&&!ON_ADMIN?HASH:kept('snowkey');
 async function call(path,body){
+  if(body)body={...body,key:ADMIN||KEY};else if(!/[?&]key=/.test(path))path+=(path.includes('?')?'&':'?')+'key='+(ADMIN||KEY);
   const a=new AbortController(),t=setTimeout(()=>a.abort(),9000);
   try{const r=await fetch(API+path,body?{method:'POST',body:JSON.stringify({...body,season:SEASON}),signal:a.signal}:{signal:a.signal,cache:'no-store'});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(t)}
 }
@@ -18,6 +23,7 @@ async function call(path,body){
   const web=u=>{try{const x=new URL(u);return /^https?:$/.test(x.protocol)&&x.hostname.includes('.')&&!x.username?x.href:null}catch{return null}};
   // what people type: a link, with or without https
   const read=s=>{s=s.trim();if(s.startsWith('@'))return null;if(!/^[a-z][a-z0-9+.-]*:/i.test(s))s='https://'+s;return web(s)};
+  const linkOf=async who=>plain+'#'+(ADMIN?(await call('/links')).links[who].key:KEY);
   const post=(who,url)=>call('/tag',{me:who,url});
   const get=async who=>{const r=await fetch(API+'/tag?me='+encodeURIComponent(who),{cache:'no-store'});if(!r.ok)throw new Error(r.status);const u=(await r.json()).url;return u?web(u):null};
 
@@ -27,11 +33,11 @@ async function call(path,body){
     try{await new NDEFReader().write({records:[{recordType:'url',data:u}]},{signal:a.signal})}finally{clearTimeout(t);if(nfc===a)nfc=null}
   }
   async function edit(who,name){
-    const h=el('h2','',name?name+"'s tag":'My tag'),now=el('p','','Loading...'),url=el('p','url'),inp=el('input'),msg=el('p','msg'),fix=btn('Put the game back'),x=btn('Close',()=>{commit();close()},'btn sm');let cur=null,want=null,touchedBox=false,busy=false,writing=false,timer=0;
+    const h=el('h2','',name?name+"'s tag":'My tag'),now=el('p','','Loading...'),url=el('p','url'),inp=el('input'),msg=el('p','msg'),fix=btn('Put the game back'),x=btn('Close',()=>{commit();close()},'btn sm');let secret=null,cur=null,want=null,touchedBox=false,busy=false,writing=false,timer=0;
     const put=btn('Write it on the tag'),tip=el('p','tip');
     inp.type='text';inp.inputMode='url';inp.autocapitalize='off';inp.autocomplete='off';inp.spellcheck=false;inp.maxLength=500;inp.placeholder='Paste a link';
     inp.oncontextmenu=e=>e.stopPropagation(); // the game blocks long-press menus, but here you need Paste
-    const show=u=>{cur=u;put.style.display='NDEFReader'in window?'':'none';tip.textContent=u?`To play or change it back, open ${plain.replace(/^https?:\/\//,"")}`:'';now.textContent=u?'Tapping your figure opens:':'Tapping your figure opens Snowball Clash.';url.textContent=u?short(u):'';fix.style.display=u?'':'none'};
+    const show=u=>{cur=u;put.style.display=secret&&'NDEFReader'in window?'':'none';tip.textContent=u?`To play or change it back, open ${plain.replace(/^https?:\/\//,"")}`:'';now.textContent=u?'Tapping your figure opens:':'Tapping your figure opens Snowball Clash.';url.textContent=u?short(u):'';fix.style.display=u?'':'none'};
     // no Save button: whatever is in the box saves itself. One save at a time, the newest link wins, keeps trying without internet.
     const note=t=>{if(!writing)msg.textContent=t};
     const sync=async()=>{
@@ -53,15 +59,25 @@ async function call(path,body){
     put.onclick=async()=>{
       if(!commit())return note('That is not a link.');
       const u=want;writing=true;msg.textContent='Hold your phone on the figure...';let t;
-      try{await write(u||plain+'#'+who);t='Written on the tag! It opens '+(u?short(u):'Snowball Clash')+'.'}catch(e){t=e.name==='NotAllowedError'?'Allow NFC for this page first.':'Could not write it. Turn on NFC and try again!'}
+      try{await write(u||secret);t='Written on the tag! It opens '+(u?short(u):'Snowball Clash')+'.'}catch(e){t=e.name==='NotAllowedError'?'Allow NFC for this page first.':'Could not write it. Turn on NFC and try again!'}
       writing=false;msg.textContent=t;
     };
     open(h,now,url,inp,fix,put,msg,tip,x);
-    try{const u=await get(who);if(!touchedBox){want=u;show(u)}}catch{now.textContent='No connection to the server.'}
+    try{const[u,s]=await Promise.all([get(who),linkOf(who)]);secret=s;if(touchedBox)show(cur);else{want=u;show(u)}}catch{now.textContent='No connection to the server.'}
   }
-  window.editTag=edit;
-  const who=location.hash.slice(1).toLowerCase();
-  if(/^[a-z]+$/.test(who)&&!new URLSearchParams(location.search).has('stay')){ // ?stay (admin page) = play, never forward
-    get(who).then(u=>{if(u&&!touched)location.replace(u)}).catch(()=>{});
-  }
+  window.editTag=edit;window.writeTag=write;
+  // whose key is this? A name, null = no (working) key, 'offline' = a new key but no connection
+  window.WHO=(async()=>{
+    if(ON_ADMIN)return null;
+    if(ADMIN&&/^[a-z]{3,11}$/.test(HASH))return HASH; // Play on the admin page: ?stay#ben
+    if(!KEY)return null;
+    try{
+      const r=await call('/who?key='+KEY),u=r.url&&web(r.url);keepIt('snowkey',KEY);keepIt('snowme',r.name);
+      if(u&&IS_KEY&&!touched&&!new URLSearchParams(location.search).has('stay'))location.replace(u);
+      return r.name;
+    }catch(e){
+      if(String(e.message)!=='400')return KEY===kept('snowkey')&&kept('snowme')||'offline';
+      if(KEY===kept('snowkey'))keepIt('snowkey');return null;
+    }
+  })();
 })();
