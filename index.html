@@ -21,7 +21,7 @@ h1,h2{font-weight:400}
 .top{position:absolute;top:1rem;left:var(--l);right:var(--r);display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;gap:1rem}.top>*{pointer-events:auto}
 #goalbar b{font-weight:400;display:flex;align-items:center;gap:.3rem;margin-right:.7rem}#goalbar b:last-child{margin:0}#goalbar .ok{color:#ffd23e}#goalbar{pointer-events:none}
 #ammo{position:absolute;bottom:var(--b);left:var(--l);display:flex;gap:.6rem}
-#ammo button{width:6.4rem;height:6.6rem;background:var(--box) 0 0/100% 100%;color:#fff3dc;font-size:.92rem;transition:transform .15s,opacity .2s}
+#ammo button{width:7.6rem;height:6.6rem;background:var(--box) 0 0/100% 100%;color:#fff3dc;font-size:.92rem;transition:transform .15s,opacity .2s}
 #ammo button img{display:block;width:3.4rem;height:3.4rem;margin:.2rem auto .4rem;pointer-events:none}
 #ammo button.on{transform:translateY(-.7rem) scale(1.06);box-shadow:0 0 0 .3rem #ffd23e;border-radius:1rem}#ammo button.used{opacity:.35;pointer-events:none}
 #look{position:absolute;right:var(--r);bottom:calc(var(--b) + .4rem)}
@@ -47,6 +47,12 @@ h1,h2{font-weight:400}
 #log{position:absolute;right:var(--r);top:1.2rem;width:27rem;padding:1.8rem 1.6rem 1.4rem;text-align:left}#log h2{font-size:1.6rem;text-align:center}#log p{display:flex;align-items:center;gap:.8rem;margin-top:.9rem;font-size:1.7rem}#log img{width:3.4rem;height:3.4rem}#log span{flex:1}#log small{display:block;font-size:1.25rem;color:#f3d9b0;margin-top:.2rem}#log .buy{font-size:1.5rem;padding:.8rem 1rem .5rem}#grid em.own{color:#c23a45}
 #story .board,#end .card{padding:2.4rem 3.4rem 2rem;display:flex;flex-direction:column;align-items:center}
 #story p{display:flex;align-items:center;gap:1.2rem;font-size:1.9rem;text-align:left;width:100%;margin-top:1rem}#story p img{width:4rem;height:4rem;object-fit:contain}#story h2{font-size:2.6rem}
+/* your snowballs */
+#load{gap:1.1rem}#load .ttl{font-size:3rem}#load .board{padding:2.2rem 2.4rem 1.6rem;width:min(74rem,96%)}#slots,#kinds{display:flex;justify-content:center;gap:.7rem}#ltip{font-size:1.6rem;min-height:1.8rem;margin:1.3rem 0 1.1rem;color:#ffd23e}
+#load .board button{position:relative;flex:0 1 8.2rem;min-width:0;height:7.2rem;background:var(--box) 0 0/100% 100%;color:#fff3dc;font-size:1.05rem;white-space:nowrap}#load .board img{display:block;width:3.9rem;height:3.9rem;margin:.1rem auto .4rem;pointer-events:none}
+#load #slots button{flex-basis:11rem;height:8.6rem;font-size:1.4rem}#load #slots img{width:5rem;height:5rem}#slots button.on{box-shadow:0 0 0 .3rem #ffd23e;border-radius:1rem}
+#kinds b{position:absolute;right:-.3rem;top:-.5rem;min-width:2.2rem;height:2.2rem;border-radius:1.1rem;background:#fff3dc;color:#5b3a1c;font-weight:400;font-size:1.4rem;padding:.45rem .4rem 0}#kinds .none{opacity:.4}#kinds .lock img{filter:brightness(0);opacity:.45}
+#pload{display:flex;align-items:center;gap:.4rem}#pload img{width:2.6rem;height:2.6rem;vertical-align:0;margin:-.6rem 0 -.2rem}#pload span{margin-left:.4rem}
 /* leaderboard */
 .new{font-style:normal;font-size:1.3rem;line-height:1;color:#5b3a1c;background:#ffd23e;border-radius:.8rem;padding:.45rem .7rem .2rem;white-space:nowrap;display:inline-block;vertical-align:.1rem}
 #lead{gap:.9rem}#lead .ttl{font-size:3rem}#rows{display:grid;grid-template-rows:repeat(5,auto);grid-auto-flow:column;grid-auto-columns:32rem;gap:.3rem 2.4rem;padding:1.9rem 2.4rem 1.5rem;text-align:left}
@@ -70,6 +76,7 @@ h1,h2{font-weight:400}
 #tray img{display:block;width:84%;height:3.6rem;object-fit:contain;margin:.1rem auto .3rem;pointer-events:none}
 #tray b{position:absolute;right:-.3rem;top:-.5rem;min-width:2.3rem;height:2.3rem;border-radius:1.2rem;background:#fff3dc;color:#5b3a1c;font-weight:400;font-size:1.5rem;padding:.5rem .5rem 0}#tray button.none{opacity:.35}
 #hand{display:none;position:absolute;left:var(--l);top:7rem;flex-direction:column;align-items:flex-start;gap:1rem}#hand.on{display:flex}#hturn{font-size:2.4rem;padding:2.4rem 2.6rem 1.9rem}
+#tray.many{gap:.4rem}#tray.many button{font-size:.92rem}
 /* end */
 #etitle{font-size:2.6rem}#loot{font-size:2.6rem;min-height:3rem;margin-top:.6rem}#loot img{width:2.8rem;height:2.8rem;vertical-align:-.5rem}
 .stars:empty{display:none}.stars{height:6.6rem;display:flex;align-items:center;gap:.4rem}.stars img{width:5.8rem;height:5.8rem;display:block}.stars i{opacity:.28;filter:grayscale(1) brightness(.6)}
@@ -84,11 +91,12 @@ h1,h2{font-weight:400}
 @media(max-height:430px){#tagbox .board{width:min(560px,100%);padding:20px 30px 16px;gap:7px}#tagbox h2{font-size:24px}#tagbox .btn,#tagbox .btn.main{font-size:18px;padding:11px 20px 7px}}
 </style></head><body><div id="app">
 <canvas id="c"></canvas>
-<div class="top" id="hud"><button class="pill rnd" id="quit">X</button><div class="pill" id="goalbar"></div><div class="pill" id="jar"></div></div>
+<div class="top" id="hud"><div class="rowb"><button class="pill rnd" id="quit">X</button><button class="pill" id="retry">Retry</button></div><div class="pill" id="goalbar"></div><div class="pill" id="jar"></div></div>
 <div id="hint"></div><div id="ammo"></div><button class="btn sm" id="look"></button><div id="sign"></div>
-<div class="scr" id="pick"><h1 id="ttl">Snowball Clash</h1><h2 id="ask"></h2><div id="grid"></div><div class="rowb"><button class="btn" id="back">Back</button><button class="btn" id="go"></button></div></div>
-<div class="scr" id="home"><h1 class="ttl">Snowball Clash</h1><div id="prog"></div><button class="btn main" id="hraid">Attack!</button><button class="btn" id="hfort">My fort</button><button class="btn" id="hgift"></button><div class="board" id="log"></div><div id="corner"><button class="btn sm" id="hlead">Leaderboard</button><button class="btn sm" id="mytag">My tag</button><button class="btn sm" id="swap">Swap player</button><button class="btn sm" id="admin">Admin</button></div></div>
+<div class="scr" id="pick"><h1 id="ttl">Snowball Clash</h1><h2 id="ask"></h2><div id="grid"></div><div class="rowb"><button class="btn" id="back">Back</button><button class="btn" id="pload"></button><button class="btn" id="go"></button></div></div>
+<div class="scr" id="home"><h1 class="ttl">Snowball Clash</h1><div id="prog"></div><button class="btn main" id="hraid">Attack!</button><button class="btn" id="hfort">My fort</button><button class="btn" id="hload">My snowballs</button><button class="btn" id="hgift"></button><div class="board" id="log"></div><div id="corner"><button class="btn sm" id="hlead">Leaderboard</button><button class="btn sm" id="mytag">My tag</button><button class="btn sm" id="swap">Swap player</button><button class="btn sm" id="admin">Admin</button></div></div>
 <div class="scr" id="lead"><h1 class="ttl">Leaderboard</h1><div class="board" id="rows"></div><button class="btn" id="lback">Back</button></div>
+<div class="scr" id="load"><h1 class="ttl">My snowballs</h1><div class="board"><div id="slots"></div><div id="ltip"></div><div id="kinds"></div></div><button class="btn" id="lgo"></button></div>
 <div class="scr" id="story"><div class="board" id="tale"></div><button class="btn main" id="sgo">Build my fort</button></div>
 <div class="scr" id="gift"><button id="gbox"><img alt="Present"></button><div id="gask"></div><div id="gwin"><div class="board"><div id="grare"></div><img id="gimg" alt=""><div id="gname"></div><div id="gsub"></div></div><div class="rowb"><button class="btn" id="guse">To my fort</button><button class="btn" id="gnext"></button></div></div></div>
 <div class="scr" id="build"><div id="tray"></div><div id="hand"><button class="btn" id="hturn">Turn</button><button class="btn sm" id="hdrop">Let go</button><button class="btn sm" id="haway">Put away</button></div></div>
