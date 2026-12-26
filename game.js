@@ -202,7 +202,7 @@ function harm(o,d,by,at){
   o.hp-=d;
   if(o.kind==='boss'&&time-(o.last||-9)>.25)bonk(o,at)
   if(o.kind==='guard')o.face=.6;
-  if(o.hp<=0){o.dead=true;if(by&&by.kind==='shot'&&o.kind==='block'){const k=by.thru||.72;by.keep={x:by.velocity.x*k,y:by.velocity.y*k}}}
+  if(o.hp<=0){o.dead=true;if(by&&by.kind==='shot'&&o.kind==='block'){const k=by.thru||.72;by.keep={x:by.velocity.x*k,y:by.velocity.y*k};if(by.wave)wave(by,o.position)}}
 }
 function gain(n,x,y){
   if(mode==='replay'){if(own===me)txt(x,y-30,'Oh no!','#fff',26);return}
@@ -225,6 +225,8 @@ function die(o){
   Composite.remove(eng.world,o);goalUI();
 }
 const puff=(x,y,n,col,s)=>{for(let i=0;i<n;i++){const a=rnd(0,TAU),v=rnd(.2,1)*s;parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-1,r:rnd(3,11),l:1,d:rnd(1.2,2.6),c:col})}if(parts.length>420)parts.splice(0,parts.length-420)};
+// the heavy ones crack everything around each block they smash: wave = [how far, how hard]. The person behind it feels only a third.
+function wave(b,at){const[R,P]=b.wave;for(const o of objs)if(!o.dead&&o.hp>0){const d=Math.hypot(o.position.x-at.x,o.position.y-at.y);if(d<R)harm(o,(1-d/R)*P*(1+.3*b.lv)*(o.kind==='boss'?.33:1),null,o.position)}}
 const txt=(x,y,s,col,z)=>pops.push({x,y,s,col,z,t:0});
 const say=l=>{bubble={s:l[Math.floor(Math.random()*l.length)],t:2.2}};
 
@@ -248,17 +250,17 @@ function special(){
   // boomerang: one straight line back to the slingshot, nothing pulls it down on the way (see step)
   if(b.k==='back'){const dx=SLING.x-p.x,dy=SLING.y-p.y,l=Math.hypot(dx,dy)||1;b.back=true;b.pow*=2.5;b.thru=.93;Body.setDensity(b,.009);ev('r',b.no);Body.setVelocity(b,{x:dx/l*36,y:dy/l*36});Body.setAngularVelocity(b,-.5);puff(p.x,p.y,16,'#fff',5);sfx.throw()}
   // curling stone: drops, then slides along the snow into the bottom of the fort
-  if(b.k==='stone'){b.pow*=2.2;b.thru=.9;Body.setVelocity(b,{x:Math.max(21,v.x),y:20});puff(p.x,p.y,16,'#fff',5);tone(600,.25,{to:160,v:.25})}
+  if(b.k==='stone'){b.pow*=5.5;b.thru=.96;b.wave=[95,24];Body.setDensity(b,.01);Body.setVelocity(b,{x:Math.max(21,v.x),y:20});puff(p.x,p.y,16,'#fff',5);tone(600,.25,{to:160,v:.25})}
   // firecracker: up, then it bursts (see update)
   if(b.k==='fire'){b.up=true;b.fuseUp=.42;ev('u',b.no);Body.setVelocity(b,{x:v.x*.3,y:-19});Body.setAngle(b,-TAU/8);Body.setAngularVelocity(b,0);puff(p.x,p.y,16,'#ffd45e',6);tone(420,.42,{to:1900,v:.16})}
-  if(b.k==='cube'){b.pow*=2.2;b.thru=.85;Body.scale(b,GROW,GROW);ev('g',b.no);grow(b);Body.setVelocity(b,{x:v.x*.8,y:v.y*.8+3})}
+  if(b.k==='cube'){b.pow*=5.5;b.thru=.95;b.wave=[170,42];Body.scale(b,GROW,GROW);ev('g',b.no);grow(b);Body.setVelocity(b,{x:v.x*.8,y:v.y*.8+3})}
   if(b.k==='gift')boom(b);
 }
 const GROW=2.5;
 function grow(b){b.r*=GROW;b.grew=time;const{x,y}=b.position;puff(x,y,24,'#fff',9);sfx.ice();tone(150,.35,{type:'triangle',to:520,v:.3})}
 function crackle(b){
   if(b.gone)return;b.gone=true;ev('p',b.no);const{x,y}=b.position,v=b.velocity;sfx.boom();shake=12;buzz(60);puff(x,y,26,'#ffd45e',11);puff(x,y,22,'#e8503f',9);pops.push({ring:1,x,y,t:0});
-  if(mode!=='replay')for(let i=0;i<9;i++)shot('spark',SPARK.r,SPARK.d,x+(i-4)*17,y+Math.abs(i-4)*4,(i-4)*1.5+v.x*.3,2+Math.abs(i-4)*-.6).used=true;
+  if(mode!=='replay')for(let i=0;i<9;i++){const q=shot('spark',SPARK.r,SPARK.d,x+(i-4)*17,y+Math.abs(i-4)*4,(i-4)*1.5+v.x*.3,11-Math.abs(i-4)*.6);q.used=true;q.pow*=3;q.thru=.9;q.wave=[60,14]}
 }
 function boom(b){
   if(b.gone)return;b.gone=true;ev('b',b.no);const{x,y}=b.position;sfx.boom();shake=20;buzz(90);slow=.35;slowT=.25;
