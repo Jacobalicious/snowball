@@ -15,7 +15,7 @@ async function call(path,body){
   const el=(t,c,s)=>{const e=document.createElement(t);if(c)e.className=c;if(s)e.textContent=s;return e};
   const box=el('div'),card=el('div','board');box.id='tagbox';box.append(card);let touched=false,nfc=null;
   addEventListener('pointerdown',()=>touched=true,{once:true,capture:true});
-  const plain=new URL('./',location.href).href,isGame=u=>[plain,'https://jacobalicious.github.io/christmas-shopping/game/'].includes(u.split(/[?#]/)[0]);
+  const plain=new URL('./',location.href).href,isGame=u=>u.split(/[?#]/)[0]===plain;
   const close=()=>{if(nfc)nfc.abort();box.remove();dispatchEvent(new Event('tagclosed'))};
   const open=(...kids)=>{card.replaceChildren(...kids);document.body.append(box)};
   const btn=(s,f,c='btn')=>{const b=el('button',c,s);b.onclick=f;return b};
@@ -25,7 +25,7 @@ async function call(path,body){
   const read=s=>{s=s.trim();if(s.startsWith('@'))return null;if(!/^[a-z][a-z0-9+.-]*:/i.test(s))s='https://'+s;return web(s)};
   const linkOf=async who=>plain+'#'+(ADMIN?(await call('/links')).links[who].key:KEY);
   const post=(who,url)=>call('/tag',{me:who,url});
-  const get=async who=>{const r=await fetch(API+'/tag?me='+encodeURIComponent(who),{cache:'no-store'});if(!r.ok)throw new Error(r.status);const u=(await r.json()).url;return u?web(u):null};
+  const get=async who=>{const u=(await call('/tag?me='+who)).url;return u?web(u):null};
 
   // hold the phone against the figure: its tag gets this link
   async function write(u){
