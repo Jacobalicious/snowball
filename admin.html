@@ -47,7 +47,7 @@ function sayBtn(name,f){const b=el('button',{className:'btn',textContent:name});
   const T=document.getElementById('test'),pick={balls:'plain',n:'4'},row=(c,l)=>{const d=el('div',{className:c});d.append(...l);T.append(d)};
   const opt=(k,l)=>row('opt',l.map(([v,s])=>el('button',{className:'btn'+(pick[k]===v?' on':''),textContent:s,onclick:e=>{pick[k]=v;for(const b of e.target.parentNode.children)b.className='btn'+(b===e.target?' on':'')}})));
   opt('n',[['4','4 shots'],['5','5 shots']]);opt('balls',[['plain','Plain snowballs'],['all','All snowballs']]);
-  row('',[['start','Starter fort'],['ice','Ice fort'],['wood','Wood fort'],['mix','Mixed fort'],['brick','Brick fort']].map(([f,s])=>el('button',{className:'btn',textContent:s,onclick:()=>location.href=`./?stay&test=${f}-${pick.balls}-${pick.n}`})));
+  row('',[['start','Starter fort'],['ice','Ice fort'],['wood','Wood fort'],['mix','Mixed fort'],['brick','Brick fort'],['steel','Steel fort']].map(([f,s])=>el('button',{className:'btn',textContent:s,onclick:()=>location.href=`./?stay&test=${f}-${pick.balls}-${pick.n}`})));
 }
 artReady.then(async()=>{
   for(const k in FAMILY){

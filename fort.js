@@ -1,8 +1,8 @@
 // Home, building your fort, XP and presents. Shares everything with game.js.
 // A fort is a pile of loose pieces under real physics. save.fort is a list of {k, m, x, y, a}: kind, material, middle (0,0 = ground in the
 // middle of the fort) and angle. save.bag says how many of each you own ('plank-ice': 8). Boss = you, guard = snowman (no material).
-const SHAPE={plank:[130,26,'Plank'],long:[210,26,'Long plank'],block:[62,62,'Block'],roof:[130,65,'Roof'],guard:[48,68,'Snowman'],boss:[66,120,'You']},MATS=['ice','wood','brick'];
-const KEYS=['plank','long','block','roof'].flatMap(k=>MATS.map(m=>k+'-'+m)).concat('guard'),MOST=12,UP=Math.PI/2; // MOST = how many of one wood or brick piece you can own
+const SHAPE={plank:[130,26,'Plank'],long:[210,26,'Long plank'],block:[62,62,'Block'],roof:[130,65,'Roof'],guard:[48,68,'Snowman'],boss:[66,120,'You']},MATS=['ice','wood','brick','steel'],MNAME={ice:'Ice',wood:'Wood',brick:'Brick',steel:'Steel'};
+const KEYS=['plank','long','block','roof'].flatMap(k=>MATS.map(m=>k+'-'+m)).concat('guard'),MOST=12,STEEL=4,ROOM=30,UP=Math.PI/2; // MOST = how many of one wood or brick piece you can own, STEEL = of all steel together, ROOM = pieces in one fort (you don't count)
 const TIERS=['Soft snow','Packed snow','Slush','Solid ice'];
 const keyOf=p=>p.m?p.k+'-'+p.m:p.k,fromKey=key=>{const[k,m]=key.split('-');return m?{k,m}:{k}};
 const BAG=()=>({'plank-ice':14,'long-ice':5,'block-ice':14,'roof-ice':2,guard:3}),START=()=>[{k:'boss',x:0,y:-60,a:0}];
@@ -24,6 +24,7 @@ function oldSave(){
   // everybody got more ice on 12-23: older saves get the difference once
   if(!save.more){if(had){const b=save.bag;b['plank-ice']=(b['plank-ice']||0)+6;b['long-ice']=(b['long-ice']||0)+2;b['block-ice']=(b['block-ice']||0)+8;b.guard=(b.guard||0)+1}save.more=1}
   if(!save.roofs){if(had)save.bag['roof-ice']=(save.bag['roof-ice']||0)+2;save.roofs=1} // roofs are new since 12-25: everybody gets two
+  if(!save.steel){save.bag['block-steel']=(save.bag['block-steel']||0)+1;save.steel=1} // steel is new since 12-25: everybody gets one block
   if(!Array.isArray(save.got))save.got=save.ammo.map((l,i)=>i===0||l>0?1:0);
   while(save.got.length<AMMO.length)save.got.push(0);while(save.ammo.length<AMMO.length)save.ammo.push(0); // new kinds of snowballs since
   save.load=fixLoad(save.load,TEST?TEST.n:4,save.got);
@@ -64,7 +65,7 @@ function landY(p){const hit=probe(p);let y=freeY(p,hit);for(let i=0;i<200&&!hit(
 function remember(){past.push(JSON.stringify(lists().concat(fl&&fl.home?[fl.home]:[])));if(past.length>30)past.shift()}
 function lift(o){remember();objs=objs.filter(q=>q!==o);Composite.remove(eng.world,o);const f=flat(o);fl={...o.p,x:f.x,y:f.y,a:f.a,home:{...o.p,x:f.x,y:f.y,a:f.a},drag:false};wakeUp()}
 function letFall(){
-  if(!fl)return;const p=fl;fl=null;twist=null;p.y=freeY(p);const b=make(p);b.face=.5;if(p.m)turned[p.k]=p.a;wakeUp();sfx[p.m==='wood'?'wood':p.m==='ice'?'ice':'snow']();buzz(15);fresh();
+  if(!fl)return;const p=fl;fl=null;twist=null;if(p.mag){const y=landY(p);p.y=y-p.y<90?y:freeY(p)}else p.y=freeY(p);const b=make(p);b.face=.5;if(p.m)turned[p.k]=p.a;wakeUp();sfx[p.m in sfx?p.m:'snow']();buzz(15);fresh();
 }
 function putAway(){
   if(!fl)return;if(fl.k==='boss'){note('You have to be in your own fort!');fl.y=Math.min(fl.y,-90);return letFall()}
@@ -72,11 +73,31 @@ function putAway(){
 }
 function undo(){fl=null;twist=null;press=null;const l=past.pop();if(!l)return;world(JSON.parse(l));wakeUp();awake=.001;sfx.tick(.6);fresh()}
 const snap=a=>{const q=Math.round(a/(UP/2))*(UP/2);return Math.abs(a-q)<.1?q:a};
-function turn(by=UP/2){if(!fl)return;fl.a=by===UP/2?Math.round((fl.a+by)/(UP/2))*(UP/2):fl.a+by;fl.a%=TAU;sfx.tick(.5);buzz(10)}
+function turn(by=UP/2){if(!fl)return;fl.a=by===UP/2?Math.round((fl.a+by)/(UP/2))*(UP/2):fl.a+by;fl.a%=TAU;if(fl.drag&&press)holdAt(press,press.touch);sfx.tick(.5);buzz(10)}
 const ringR=()=>SHAPE[fl.k][fl.k==='boss'?1:0]/2+30,knob=()=>({x:fl.x+Math.cos(fl.a-UP)*ringR(),y:fl.y+Math.sin(fl.a-UP)*ringR()});
 // how far a piece reaches below its middle, the way it is turned now: it can lie on the snow, never sink in
 const under=p=>{const w=SHAPE[p.k],C=Math.cos(p.a||0),D=Math.sin(p.a||0),h=w[1];return Math.max(...(p.k==='roof'?[[-w[0]/2,h/3],[w[0]/2,h/3],[0,-h*2/3]]:[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>[i*w[0]/2,j*h/2])).map(([x,y])=>x*D+y*C))};
-function holdAt(q,touch){const w=spot(q);fl.gx=clamp(w.x+(fl.ox||0),-REACH,REACH);fl.gy=Math.min(-under(fl)-1,w.y+(fl.oy||0)-(touch?44/px():0))}
+function holdAt(q,touch){const w=spot(q);fl.gx=clamp(w.x+(fl.ox||0),-REACH,REACH);fl.gy=Math.min(-under(fl)-1,w.y+(fl.oy||0)-(touch?44/px():0));magnet()}
+// ---------- magnet edges: a piece you hold near another one clicks flush against it, on top of it or in line with it ----------
+// how far a straight piece reaches [left/right, up, down] from its middle; nothing for a crooked one
+const reach=p=>{const n=Math.round((p.a||0)/UP);if(Math.abs((p.a||0)-n*UP)>.06)return null;const[w,h]=SHAPE[p.k];
+  if(p.k==='roof')return n%4?null:[w/2,h*2/3,h/3];return n%2?[h/2,w/2,w/2]:[w/2,h/2,h/2]};
+function magnet(){
+  const R=clamp(20/px(),14,30),X=fl.gx,Y=fl.gy,A=reach(fl),was=fl.mag;fl.mag='';if(!A)return;const[L,T,B]=A,xs=[],ys=[],N=[];
+  for(const o of objs){if(!o.p)continue;const f=flat(o),q=reach(f);if(q&&Math.abs(f.x-X)<L+q[0]+R+140)N.push({x:f.x,l:f.x-q[0],r:f.x+q[0],t:f.y-q[1],b:f.y+q[2],roof:o.p.k==='roof'})}
+  const below=o=>X+L>o.l-R&&X-L<o.r+R&&Y+B<o.t+R,top=Math.min(...N.filter(below).map(o=>o.t)); // only what it would land on counts
+  for(const o of N){
+    if(Y+B>o.t-R&&Y-T<o.b+R){ // next to it: side against side, feet or heads in line
+      for(const x of[o.l-L-.4,o.r+L+.4])if(Math.abs(x-X)<R){xs.push([x,.8]);ys.push(o.b-B,o.t+T)}}
+    if(!o.roof&&below(o)&&o.t<top+5){ // above it: the middle, one of the edges, or right across two pieces of the same height
+      ys.push(o.t-B-.3);xs.push([o.x,1],[o.l+L,1],[o.r-L,1]);
+      for(const p of N)if(p!==o&&!p.roof&&p.l>o.l&&Math.abs(p.t-o.t)<5&&p.r-o.l<2*L+R)xs.push([(o.l+p.r)/2,.7])}
+  }
+  ys.push(-B-.3);
+  const close=(l,v)=>l.filter(q=>Math.abs(q-v)<R).sort((a,b)=>Math.abs(a-v)-Math.abs(b-v)).slice(0,4);
+  const px_=xs.filter(([x])=>Math.abs(x-X)<R).sort((a,b)=>Math.abs(a[0]-X)*a[1]-Math.abs(b[0]-X)*b[1]).slice(0,5).map(q=>q[0]),hit=probe({...fl,x:X});
+  for(const x of px_)for(const y of[...close(ys,Y),Y])if(!hit(x,y)){fl.gx=clamp(x,-REACH,REACH);fl.gy=Math.min(-B-.1,y);fl.mag=Math.round(x)+'';if(fl.mag!==was){sfx.tick(.7);buzz(8)}return}
+}
 // putting a piece away: only right at the bottom of the screen, because your finger is over the tray when you build on the snow
 const overTray=q=>{const t=$('tray');return q.y>t.offsetTop+t.offsetHeight*.62};
 function fresh(){save.fort=lists().concat(fl&&fl.home?[fl.home]:[]);if(!save.fort.some(p=>p.k==='boss'))save.fort.push(START()[0]);buildUI()}
@@ -92,7 +113,7 @@ function buildDown(e){
   press.o=best;if(!best)press.pan=buildX; // empty snow: look left and right
 }
 function buildMove(e){
-  const q=pt(e);if(twist&&e.pointerId===twist.id){if(Math.hypot(q.x-twist.x,q.y-twist.y)>14)twist.moved=true;twist.q=q;if(twist.moved)fl.a=snap(twist.a+Math.atan2(q.y-press.y,q.x-press.x)-twist.a0);return}
+  const q=pt(e);if(twist&&e.pointerId===twist.id){if(Math.hypot(q.x-twist.x,q.y-twist.y)>14)twist.moved=true;twist.q=q;if(twist.moved){fl.a=snap(twist.a+Math.atan2(q.y-press.y,q.x-press.x)-twist.a0);holdAt(press,press.touch)}return}
   if(!press||e.pointerId!==press.id)return;press.x=q.x;press.y=q.y;const w=spot(q);
   if(press.pan!==undefined){buildX=clamp(press.pan-(q.x-press.sx)/px(),-REACH,REACH);return}
   if(press.knob){if(!fl)return;const was=fl.a;fl.a=snap(Math.atan2(w.y-fl.y,w.x-fl.x)+UP);if(Math.round(was*6)!==Math.round(fl.a*6))sfx.tick(.35);return}
@@ -105,7 +126,7 @@ function buildMove(e){
   holdAt(q,press.touch);
 }
 // a new piece out of the tray. It starts turned the way you last left one.
-function take(key){if(has(key)<=0)return;remember();const p=fromKey(key);fl={...p,a:turned[p.k]||0,x:buildX,y:-(buildTop+90),drag:false};const w=press?spot(press):null;if(w){fl.x=clamp(w.x,-REACH,REACH);fl.y=Math.min(-40,w.y)}}
+function take(key){if(has(key)<=0||pieces()>=ROOM)return;remember();const p=fromKey(key);fl={...p,a:turned[p.k]||0,x:buildX,y:-(buildTop+90),drag:false};const w=press?spot(press):null;if(w){fl.x=clamp(w.x,-REACH,REACH);fl.y=Math.min(-40,w.y)}}
 function buildUp(e,cancel){
   if(twist&&e.pointerId===twist.id){if(!twist.moved)turn();twist=null;return}
   if(!press||e.pointerId!==press.id)return;const P=press;press=null;twist=null;
@@ -113,7 +134,7 @@ function buildUp(e,cancel){
   if(P.knob||P.fl&&!(fl&&fl.drag))return buildUI();
   if(fl&&fl.drag){fl.drag=false;if(overTray(pt(e))&&!cancel)return putAway();if(fl.gx!==undefined){fl.x=fl.gx;fl.y=fl.gy}return letFall()}
   if(cancel)return;
-  if(P.o&&objs.includes(P.o))lift(P.o);else if(P.key){take(P.key);fl.x=buildX;fl.y=-(buildTop+80);note('Turn it, then drag it where you want it.')}
+  if(P.o&&objs.includes(P.o))lift(P.o);else if(P.key){take(P.key);if(!fl)return;fl.x=buildX;fl.y=-(buildTop+80);note('Turn it, then drag it where you want it.')}
   tone(560,.08,{type:'triangle',v:.2});buildUI();
 }
 addEventListener('pointermove',e=>{if(state==='build')buildMove(e)});
@@ -153,13 +174,16 @@ function drawBuild(){
   for(const o of[...objs].filter(o=>o.p).sort((a,b)=>man(a)-man(b)))drawObj(o);
   incoming();
   if(!fl)return;const w=SHAPE[fl.k];
-  const outline=(y,g)=>{c.save();c.translate(FX+fl.x,y);c.rotate(fl.a);if(fl.k==='roof'){c.lineJoin='round';c.beginPath();c.moveTo(0,-w[1]*2/3-g*1.4);c.lineTo(w[0]/2+g*2.4,w[1]/3+g);c.lineTo(-w[0]/2-g*2.4,w[1]/3+g);c.closePath()}else rr(c,-w[0]/2-g,-w[1]/2-g,w[0]+2*g,w[1]+2*g,8);c.stroke();c.restore()};
-  if(fl.drag&&!(press&&overTray(press))){c.save();c.setLineDash([11,8]);c.lineWidth=4;c.strokeStyle='#fff';outline(landY(fl),0);c.restore()}
+  const outline=(y,g,x=fl.x,fill)=>{c.save();c.translate(FX+x,y);c.rotate(fl.a);if(fl.k==='roof'){c.lineJoin='round';c.beginPath();c.moveTo(0,-w[1]*2/3-g*1.4);c.lineTo(w[0]/2+g*2.4,w[1]/3+g);c.lineTo(-w[0]/2-g*2.4,w[1]/3+g);c.closePath()}else rr(c,-w[0]/2-g,-w[1]/2-g,w[0]+2*g,w[1]+2*g,8);if(fill)c.fill();c.stroke();c.restore()};
+  if(fl.drag&&!(press&&overTray(press))){c.save();const at=fl.mag?{...fl,x:fl.gx,y:fl.gy}:fl;if(!fl.mag)c.setLineDash([11,8]);c.lineWidth=fl.mag?6:4;c.strokeStyle=fl.mag?'#ffd23e':'#fff';c.fillStyle='rgba(255,255,255,.4)';outline(landY(at),0,at.x,fl.mag);c.restore()}
   drawObj(toObj(fl));c.lineWidth=5;c.strokeStyle='#ffd23e';outline(fl.y,4);
   if(!fl.drag){const k=knob();c.save();c.setLineDash([10,10]);c.lineWidth=5;c.strokeStyle='#fff';c.beginPath();c.arc(FX+fl.x,fl.y,ringR(),0,TAU);c.stroke();c.restore();
     const r=Math.max(20,17/px());c.save();c.translate(FX+k.x,k.y);c.fillStyle=INK;c.beginPath();c.arc(0,0,r+4,0,TAU);c.fill();c.fillStyle='#ffd23e';c.beginPath();c.arc(0,0,r,0,TAU);c.fill();c.rotate(fl.a);c.strokeStyle=INK;c.lineWidth=4;c.lineCap='round';
     c.beginPath();c.moveTo(-r*.55,0);c.lineTo(r*.55,0);for(const s of[-1,1]){c.moveTo(s*r*.25,-r*.3);c.lineTo(s*r*.55,0);c.lineTo(s*r*.25,r*.3)}c.stroke();c.restore()}
 }
+// the tray: one button per material, then the shapes made of the one you picked
+const pieces=()=>objs.filter(o=>o.p&&o.p.k!=='boss').length+(fl&&fl.k!=='boss'?1:0);
+let mat='ice';
 const pics={};
 function pic(key){
   if(pics[key])return pics[key];const v=document.createElement('canvas'),p=fromKey(key),w=SHAPE[p.k],old=c;v.width=220;v.height=p.k==='guard'?100:80;c=v.getContext('2d');c.translate(110,v.height/2+(p.k==='guard'?2:3));const z=p.k==='guard'?1.25:1;c.scale(z,z);
@@ -168,13 +192,18 @@ function pic(key){
 function tip(){if(!noteT)$('hint').textContent=fl?(fl.drag?'To put it away: drag it to the bottom of the screen.':'Drag the yellow knob to turn it. Tap the snow to let it fall.'):save.fort.length<3?'Drag pieces in and let them fall. Pile up a fort around you!':'Swipe the snow to look around. Build as wide as you like!'}
 function buildUI(){
   sure=0;$('bauto').textContent=save.fort.length>1?'Start over':'Build one for me';$('bundo').disabled=!past.length;$('hand').classList.toggle('on',!!fl);$('haway').style.display=fl&&fl.k!=='boss'&&!fl.drag?'':'none';$('hdrop').style.display=fl&&!fl.drag?'':'none';tip();
-  const T=$('tray');if(!T.children.length||T.dataset.k!==KEYS.filter(k=>save.bag[k]).join()){
-    T.innerHTML='';T.dataset.k=KEYS.filter(k=>save.bag[k]).join();
-    for(const key of KEYS)if(save.bag[key]){const b=document.createElement('button'),p=fromKey(key);b.dataset.k=key;b.innerHTML=`<img src="${pic(key)}">${SHAPE[p.k][2]}<b></b>`;
-      b.onpointerdown=e=>{wake();if(press)return;try{b.releasePointerCapture(e.pointerId)}catch{}if(fl)letFall();if(has(key)<=0){note('None left! Presents bring more.');return}const q=pt(e);press={id:e.pointerId,x:q.x,y:q.y,sx:q.x,sy:q.y,touch:e.pointerType==='touch',key}};T.append(b)}
+  const T=$('tray'),own=MATS.filter(m=>KEYS.some(k=>save.bag[k]&&fromKey(k).m===m)),n=pieces(),full=n>=ROOM;if(!own.includes(mat))mat=own[0]||'ice';
+  if(T.dataset.k!==own.join()){
+    T.innerHTML='';T.dataset.k=own.join();const M=document.createElement('div');M.id='mats';T.append(M);
+    for(const m of own){const b=document.createElement('button');b.dataset.m=m;b.innerHTML=`<img src="${ART[m+'-q0'].s}">${MNAME[m]}`;b.onclick=()=>{wake();if(press)return;if(fl)letFall();mat=m;tone(500,.08,{type:'triangle',v:.2});buildUI()};M.append(b)}
+    for(const k of['plank','long','block','roof','guard']){const b=document.createElement('button');b.dataset.s=k;b.innerHTML=`<img>${SHAPE[k][2]}<b></b>`;
+      b.onpointerdown=e=>{wake();if(press)return;try{b.releasePointerCapture(e.pointerId)}catch{}if(fl)letFall();const key=b.dataset.k;if(has(key)<=0){note(save.bag[key]?'None left! Presents bring more.':'You can find this one in a present!');return}
+        if(pieces()>=ROOM){note(`Your fort is full: ${ROOM} pieces. Put one away first.`);return}const q=pt(e);press={id:e.pointerId,x:q.x,y:q.y,sx:q.x,sy:q.y,touch:e.pointerType==='touch',key}};T.append(b)}
+    const r=document.createElement('span');r.id='room';T.append(r);
   }
-  for(const b of T.children){const n=has(b.dataset.k);b.lastChild.textContent=n;b.className=n>0?'':'none'}
-  T.classList.toggle('many',T.children.length>10);
+  for(const b of T.querySelectorAll('#mats button'))b.className=b.dataset.m===mat?'on':'';
+  for(const b of T.querySelectorAll('[data-s]')){const key=b.dataset.s==='guard'?'guard':b.dataset.s+'-'+mat,h=has(key);if(b.dataset.k!==key){b.dataset.k=key;b.firstChild.src=pic(key)}b.lastChild.textContent=h;b.className=h>0&&!full?'':'none'}
+  $('room').innerHTML=`<b>${n}/${ROOM}</b>pieces`;$('room').className=full?'full':'';
 }
 function show(id){for(const s of['pick','home','lead','load','story','gift','build','end'])$(s).classList.toggle('on',s===id);$('bar').style.display=id==='build'?'flex':'none';$('sign').classList.remove('on');ui()}
 const away=st=>{state=st;objs=[];shots=[];parts=[];pops=[];fly=[];trail=[];bubble=null;camGoal=null;slow=1;slowT=0;shake=0;fl=press=twist=null;rp=null;cur=null;hero=me;own=me;drag=null;pull={x:0,y:0}};
@@ -230,9 +259,10 @@ const RARE=[['Nice!','#fff3dc',60],['Rare!','#8fd6ff',30],['SUPER RARE!','#ffd23
 // everything that can be in a present: [how rare, picture, name, what it does, give it, for the fort?]. Only what you can still use.
 function prizes(){
   const L=[],add=(r,img,n,s,f,fort)=>L.push({r,img,n,s,f,fort});
-  for(const[r,key,n,name,s]of[[0,'plank-wood',2,'2 x Wood plank','Harder to break than ice'],[0,'block-wood',2,'2 x Wood block','Harder to break than ice'],[0,'long-wood',1,'Long wood plank','A roof that holds'],[0,'roof-wood',2,'2 x Wood roof','Snowballs slide right off'],[1,'roof-brick',1,'Brick roof','The strongest roof there is'],[0,'guard',1,'Extra snowman','One more guard for your fort'],
-    [1,'plank-brick',1,'Brick plank','The strongest there is'],[1,'block-brick',1,'Brick block','The strongest there is'],[1,'long-brick',1,'Long brick plank','The strongest roof there is'],[2,'block-brick',3,'3 x Brick block','A whole wall of brick'],[2,'plank-brick',3,'3 x Brick plank','The strongest there is']]){
-    const have=save.bag[key]||0;if(have+n<=MOST)add(r,pic(key),name,s,()=>save.bag[key]=have+n,1)}
+  for(const[r,key,n,name,s]of[[0,'plank-wood',2,'2 x Wood plank','Harder to break than ice'],[0,'block-wood',2,'2 x Wood block','Harder to break than ice'],[0,'long-wood',1,'Long wood plank','A roof that holds'],[0,'roof-wood',2,'2 x Wood roof','Snowballs slide right off'],[1,'roof-brick',1,'Brick roof','Hard to break'],[0,'guard',1,'Extra snowman','One more guard for your fort'],
+    [1,'plank-brick',1,'Brick plank','Harder to break than wood'],[1,'block-brick',1,'Brick block','Harder to break than wood'],[1,'long-brick',1,'Long brick plank','A roof that really holds'],[2,'block-brick',3,'3 x Brick block','A whole wall of brick'],[2,'plank-brick',3,'3 x Brick plank','Harder to break than wood'],
+    [1,'block-steel',1,'Steel block','The strongest there is!'],[1,'plank-steel',1,'Steel plank','The strongest there is!'],[2,'long-steel',1,'Long steel plank','The strongest there is!'],[2,'roof-steel',1,'Steel roof','The strongest there is!'],[2,'block-steel',2,'2 x Steel block','The strongest there is!']]){
+    const have=save.bag[key]||0;if(have+n<=MOST&&(!key.endsWith('-steel')||KEYS.reduce((t,k)=>t+(k.endsWith('-steel')&&save.bag[k]||0),0)+n<=STEEL))add(r,pic(key),name,s,()=>save.bag[key]=have+n,1)}
   const n=save.got.indexOf(0);if(n>0)L.push({r:n>=3?2:1,img:n,n:`${AMMO[n].n}!`,s:`New snowball! ${AMMO[n].tip}`,f:()=>gotBall(n),unlock:n});
   // more of one you have, so you can load it twice or three times
   AMMO.forEach((a,i)=>{const h=save.got[i];if(i&&h&&h<COPIES(i))add(h-1,i,`One more ${a.n}`,`Now you can load ${h+1} of them!`,()=>gotBall(i))});

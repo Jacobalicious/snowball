@@ -36,6 +36,7 @@ const sfx={
   thud(k){if(lim('thud',45)){noise(.14,{f:700,to:140,v:.55*k});tone(130,.13,{to:52,v:.5*k})}},
   ice(){if(lim('ice',40)){noise(.22,{f:5200,v:.22,type:'highpass'});for(let i=0;i<3;i++)tone(rnd(1700,3600),.16,{v:.08,at:i*.03})}},
   wood(){if(lim('wood',40)){noise(.1,{f:1500,to:300,v:.6});tone(210,.09,{type:'square',to:90,v:.13})}},
+  steel(){if(lim('steel',50)){tone(520,.3,{type:'triangle',to:480,v:.16});tone(1290,.22,{v:.08});tone(2140,.14,{v:.05});noise(.05,{f:3000,to:900,v:.3})}},
   snow(){if(lim('snow',40))noise(.25,{f:1700,to:260,v:.55})},
   coin(n){tone(620*Math.pow(1.06,Math.min(n,16)),.13,{type:'triangle',v:.2});tone(930*Math.pow(1.06,Math.min(n,16)),.16,{v:.12,at:.04})},
   boom(){noise(.7,{f:1300,to:60,v:1});tone(100,.55,{to:28,v:.9})},
@@ -67,7 +68,7 @@ const COPIES=i=>AMMO[i].k==='gift'?2:3, // three Boom Gifts bury anybody
   thrown=()=>used.filter(Boolean).length,ofKind=(l,i)=>l.filter(x=>x===i).length;
 // a load that is allowed: only what you own, filled up with plain ones. No load yet = your special ones.
 function fixLoad(l,n,got){const o=[];for(const i of Array.isArray(l)?l:AMMO.map((_,i)=>i).slice(1))if(o.length<n&&AMMO[i]&&(i===0||ofKind(o,i)<got[i]))o.push(i);while(o.length<n)o.push(0);return o}
-const MAT={ice:{hp:9,d:.0009,fr:.35},wood:{hp:27,d:.001,fr:.7},brick:{hp:48,d:.0014,fr:.9}};
+const MAT={ice:{hp:9,d:.0009,fr:.35},wood:{hp:27,d:.001,fr:.7},brick:{hp:48,d:.0014,fr:.9},steel:{hp:96,d:.0026,fr:.8}};
 let eng,objs=[],shots=[],parts=[],pops=[],fly=[],foe='mom',mode='raid',hero='jacob',own='mom',tiers=[0,0,0,0],look=null,state='menu',used=[],sel=0,drag=null,pull={x:0,y:0},armT=0,
   shake=0,slow=1,slowT=0,time=0,loot=0,shown=0,combo=0,comboT=0,bubble=null,armed=false,flightT=0,calm=0,cam={x:BASE,y:0,z:1},camGoal=null,intro=0,ending=0,sinceShot=0,acc=0,heroJump=0,trail=[];
 
@@ -215,7 +216,7 @@ function die(o){
   const {x,y}=o.position;
   if(o.kind==='block'){
     for(let i=0;i<13;i++)parts.push({x:x+rnd(-.5,.5)*o.w,y:y+rnd(-.5,.5)*o.h,vx:o.velocity.x*.5+rnd(-4,4),vy:o.velocity.y*.4+rnd(-6,1),r:rnd(6,14),a:rnd(0,6),s:rnd(-.3,.3),l:1,d:rnd(.9,1.7),sq:o.m+'-bit'+(1+i%3)});
-    puff(x,y,5,'#fff',3);sfx[o.m==='ice'?'ice':o.m==='wood'?'wood':'snow']();shake=Math.max(shake,5);
+    puff(x,y,5,'#fff',3);sfx[o.m in sfx?o.m:'snow']();shake=Math.max(shake,5);
   }else if(o.kind==='guard'){puff(x,y,26,'#fff',7);sfx.snow();gain(10,x,y)}
   else if(o.kind==='boss'){
     spare=LIMIT-thrown();sfx.boom();sfx.yelp();buzz([60,40,140]);slow=.18;slowT=.85;shake=22;puff(x,y,60,'#fff',11);gain(50,x,y);txt(x,y-110,'SNOWED!','#fff',54);
