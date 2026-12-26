@@ -14,7 +14,7 @@ const DX=820,FX=610+DX,BASE=430; // how far the fort is moved away, its middle, 
 // ---------- save ----------
 let save,me='jacob';
 // a test game from the admin page: ?stay&test=ice-all-4 = fort, snowballs (plain or all), throws. Nothing is saved or sent.
-const TEST=(t=>t&&(([fort,balls,n])=>({fort,got:balls==='all'?[1,3,3,2,3,3,3,3]:[1],n:n==='5'?5:4,won:0,tries:0}))(t.split('-')))(new URLSearchParams(location.search).get('test'));
+const TEST=(t=>t&&(([fort,balls,n])=>({fort,got:balls==='all'?[1,3,3,2,3,3,3,3,1,1,1,1,1]:[1],n:n==='5'?5:4,won:0,tries:0}))(t.split('-')))(new URLSearchParams(location.search).get('test'));
 // every person has their own save on the phone
 // one higher (here and in server.py) = everybody starts from scratch; saves of older seasons are thrown away
 try{for(const k of Object.keys(localStorage))if(/^snow(clash|out)/.test(k)&&!k.startsWith('snowclash'+SEASON+'-')&&k!=='snowout'+SEASON)localStorage.removeItem(k)}catch{}
@@ -58,17 +58,27 @@ const AMMO=[
   {k:'stone',n:'Curling Stone',r:20,d:.0042,tip:'Tap in the air to drop and slide along the ground!'},
   {k:'fire',n:'Firecracker',r:17,d:.0034,tip:'Tap in the air to shoot up and rain sparks!'},
   {k:'cube',n:'Ice Cube',r:17,d:.003,tip:'Tap in the air to grow huge!'},
+  // trophies (trophy.js), never in a normal present, one of each
+  {k:'dragon',n:'Snow Dragon',r:19,d:.0034,tip:'Tap in the air: it flies through everything and freezes it!'},
+  {k:'hole',n:'Black Hole',r:18,d:.0034,tip:'Tap in the air to suck the fort in!'},
+  {k:'snow',n:'Avalanche',r:20,d:.0042,tip:'Tap in the air to call an avalanche!'},
+  {k:'magnet',n:'Magnet Ball',r:19,d:.0042,tip:'Tap in the air to rip out all the steel!'},
+  {k:'gold',n:'Golden Snowball',r:22,d:.0042,tip:'Tap in the air for a golden blast!'},
 ];
-const SPARK={k:'spark',r:10,d:.01},PIC={gift:'gift',back:'boomerang',stone:'stone',fire:'firecracker',cube:'icecube'}; // PIC = the ones that are a picture
+const FREE=8,GOLD=12,LUMP={k:'lump',r:25,d:.003}; // FREE = the first trophy ball, GOLD = only one throw a day
+const today=(ago=0)=>new Date(Date.now()-ago*864e5).toLocaleDateString('en-CA'),goldUsed=()=>!TEST&&save.goldDay===today();
+const gotNow=()=>save.got.map((n,i)=>i===GOLD&&goldUsed()?0:n);
+const SPARK={k:'spark',r:10,d:.01},PIC={gift:'gift',back:'boomerang',stone:'stone',fire:'firecracker',cube:'icecube',dragon:'dragon',hole:'hole',snow:'avalanche',magnet:'magnet'}; // PIC = the ones that are a picture
 // save.got = how many of each you own (at most COPIES(i) of a special one, plain ones never run out). save.load = the ones you picked for your attacks.
 // throwsOf is only for old recordings: they have no th, and those of 5 throws have no n
 const ALLTHROWS=[0,1,2,3],throwsOf=(got,n=4)=>[...ALLTHROWS,0].slice(0,n).map(i=>got[i]?i:0);let THROWS=ALLTHROWS,LIMIT=4;
 // THROWS = what is in the tray, LIMIT = how many of those you may throw (recordings from when the tray showed everything: fewer than there are)
-const COPIES=i=>AMMO[i].k==='gift'?2:3, // three Boom Gifts bury anybody
+const COPIES=i=>i>=FREE?1:AMMO[i].k==='gift'?2:3, // three Boom Gifts bury anybody
   thrown=()=>used.filter(Boolean).length,ofKind=(l,i)=>l.filter(x=>x===i).length;
 // a load that is allowed: only what you own, filled up with plain ones. No load yet = your special ones.
 function fixLoad(l,n,got){const o=[];for(const i of Array.isArray(l)?l:AMMO.map((_,i)=>i).slice(1))if(o.length<n&&AMMO[i]&&(i===0||ofKind(o,i)<got[i]))o.push(i);while(o.length<n)o.push(0);return o}
-const MAT={ice:{hp:9,d:.0009,fr:.35},wood:{hp:27,d:.001,fr:.7},brick:{hp:48,d:.0014,fr:.9},steel:{hp:96,d:.0026,fr:.8}};
+const MAT={ice:{hp:9,d:.0009,fr:.35},wood:{hp:27,d:.001,fr:.7},brick:{hp:48,d:.0014,fr:.9},steel:{hp:96,d:.0026,fr:.8},
+  bouncy:{hp:40,d:.003,fr:.8},spike:{hp:24,d:.0014,fr:.7},shield:{hp:40,d:.0014,fr:.8},diamond:{hp:220,d:.003,fr:.8}},BUBBLE=150; // the second row = trophy blocks, BUBBLE = how far a shield reaches
 let eng,objs=[],shots=[],parts=[],pops=[],fly=[],foe='mom',mode='raid',hero='jacob',own='mom',tiers=[0,0,0,0],look=null,state='menu',used=[],sel=0,drag=null,pull={x:0,y:0},armT=0,
   shake=0,slow=1,slowT=0,time=0,loot=0,shown=0,combo=0,comboT=0,bubble=null,armed=false,flightT=0,calm=0,cam={x:BASE,y:0,z:1},camGoal=null,intro=0,ending=0,sinceShot=0,acc=0,heroJump=0,trail=[];
 
@@ -123,7 +133,7 @@ function load(){
   foeV=world_.vers[foe]||0;world(mine||[]);if(!mine&&!R){FORTS[Object.keys(FAMILY).indexOf(foe)%FORTS.length]();WALLS();for(const o of objs)Body.translate(o,{x:DX,y:0})}
   if(R)for(const p of R.fort)spawn(p);
   shots=[];parts=[];pops=[];fly=[];trail=[];cur=null;
-  hero=R?rp.r.by:me;own=R?rp.r.to:foe;look=null;tiers=R?R.lv:save.ammo;LIMIT=R?R.n||5:TEST?TEST.n:4;THROWS=!R?fixLoad(save.load,LIMIT,save.got):Array.isArray(R.th)?R.th.map(i=>AMMO[i]?i:0):throwsOf(R.got||[1,1,1,1],LIMIT);
+  hero=R?rp.r.by:me;own=R?rp.r.to:foe;look=null;tiers=R?R.lv:save.ammo;LIMIT=R?R.n||5:TEST?TEST.n:4;THROWS=!R?fixLoad(save.load,LIMIT,isTest()?save.got:gotNow()):Array.isArray(R.th)?R.th.map(i=>AMMO[i]?i:0):throwsOf(R.got||[1,1,1,1],LIMIT);
   for(const o of objs)if(o.kind==='boss')o.hp=o.max=BOSSHP;
   armed=false;Events.off(eng,'collisionStart');Events.on(eng,'collisionStart',hits);if(!R)for(let i=0;i<(mine?40:150);i++)Engine.update(eng,1000/120);
   objs.forEach((o,i)=>{o.no=i});sid=100;
@@ -154,13 +164,17 @@ function rpStep(){
   const k=((stepN-1)%6+1)/6;for(const o of[...objs,...shots])if(o.to){const l=j=>o.from[j]+(o.to[j]-o.from[j])*k,v={...o.velocity};Body.setPosition(o,{x:l(0),y:l(1)});Body.setAngle(o,l(2));Body.setVelocity(o,v)}
   while(rp.e<T.e.length&&T.e[rp.e][0]<=stepN){const[,k,...a]=T.e[rp.e++],o=objs.find(o=>o.no===a[0]),s=shots.find(o=>o.no===a[0]);
     if(k==='d'&&o)o.dead=true;
-    if(k==='s'){const A=a[1]==='spark'?SPARK:AMMO.find(q=>q.k===a[1]);if(A){sid=a[0];shot(A.k,clamp(a[2],5,40),A.d,FX+a[3],a[4],0,0)}}
+    if(k==='s'){const A=a[1]==='spark'?SPARK:a[1]==='lump'?LUMP:AMMO.find(q=>q.k===a[1]);if(A){sid=a[0];shot(A.k,clamp(a[2],5,40),A.d,FX+a[3],a[4],0,0)}}
     if(k==='l'&&s){s.landed=true;s.landT=time;puff(s.position.x,s.position.y,10,'#fff',5);shake=8;sfx.thud(.7)}
     if(k==='b'&&s)boom(s);
     if(k==='r'&&s)s.back=true;
     if(k==='g'&&s)grow(s);
     if(k==='u'&&s)s.up=true;
     if(k==='p'&&s)crackle(s);
+    if(k==='m'&&s)morph(s,a[1]);
+    if(k==='q'&&s)pop(s);
+    if(k==='z'&&o)ice(o);
+    if(k==='v'&&s)burstBubble(s,objs.find(o=>o.no===a[1]));
     if(k==='x'){puff(FX+a[0],a[1],18,'#fff',6);sfx.throw()}
     if(k==='h'&&o)bonk(o,o.position)}
 }
@@ -183,20 +197,22 @@ function nextThrow(){
 function hits(e){
   if(!armed)return;
   for(const p of e.pairs){
+    if(p.bodyA.isSensor||p.bodyB.isSensor)continue; // dragons, black holes and magnets do their own thing (powers)
     const a=p.bodyA,b=p.bodyB,n=p.collision.normal,v=Math.abs((a.velocity.x-b.velocity.x)*n.x+(a.velocity.y-b.velocity.y)*n.y);
     // a Boom Gift goes off the moment it touches the fort, however softly; on the snow a moment later
     for(const[o,q]of[[a,b],[b,a]])if(o.kind==='shot'&&o.k==='gift'&&!o.gone&&q.kind!=='shot')o.fuse=Math.min(o.fuse||9,q.kind==='ground'?.25:.001);
     if(v<2.2)continue;
+    for(const[o,q]of[[a,b],[b,a]])if(o.kind==='shot'&&!q.dead){if(q.m==='bouncy'){p.restitution=1.5;q.boing=time;if(lim('boing',60))tone(190,.28,{to:520,v:.35})}if(q.m==='spike'&&!o.cut&&o.r>11)o.cut=1}
     const m=a.isStatic?b.mass:b.isStatic?a.mass:a.mass*b.mass/(a.mass+b.mass),at=p.collision.supports[0]||a.position;
     const f=v*Math.min(m,5);
     if(f>7)sfx.thud(clamp(f/45,.12,1));
     for(const[o,q]of[[a,b],[b,a]]){
       if(o.kind==='shot'){if(!o.landed){o.landed=true;ev('l',o.no);o.landT=time;puff(at.x,at.y,10,'#fff',5);shake=Math.max(shake,Math.min(12,f*.3));buzz(15)}}
-      if(o.hp>0)harm(o,q.kind==='shot'?f*1.35*q.pow:f*(o.kind==='block'?.62:1.05),q,at)
+      if(o.hp>0)harm(o,q.kind==='shot'?f*1.35*q.pow*(o.m==='bouncy'?.3:1):f*(o.kind==='block'?.62:1.05),q,at)
     }
   }
 }
-function bonk(o,at){ev('h',o.no);o.last=time;o.hit++;o.face=1;if(o.hp>0){sfx.yelp();say(FAMILY[own].say);txt(o.position.x,o.position.y-80,'BONK!','#ffd45e',30)}puff(at.x,at.y,12,'#fff',5)}
+function bonk(o,at){ev('h',o.no);o.last=time;o.hit++;o.face=1;if(o.hp>0){sfx.yelp();say(lookOf(own).santa?['Ho ho OW!','Naughty list!','My beard!']:FAMILY[own].say);txt(o.position.x,o.position.y-80,'BONK!','#ffd45e',30)}puff(at.x,at.y,12,'#fff',5)}
 function harm(o,d,by,at){
   if(o.dead||d<1.5)return;
   if(o.kind==='boss'&&by&&by.kind==='shot'&&by.k!=='spark')d=Math.max(d,10*by.pow);
@@ -215,8 +231,8 @@ function die(o){
   ev('d',o.no);
   const {x,y}=o.position;
   if(o.kind==='block'){
-    for(let i=0;i<13;i++)parts.push({x:x+rnd(-.5,.5)*o.w,y:y+rnd(-.5,.5)*o.h,vx:o.velocity.x*.5+rnd(-4,4),vy:o.velocity.y*.4+rnd(-6,1),r:rnd(6,14),a:rnd(0,6),s:rnd(-.3,.3),l:1,d:rnd(.9,1.7),sq:o.m+'-bit'+(1+i%3)});
-    puff(x,y,5,'#fff',3);sfx[o.m in sfx?o.m:'snow']();shake=Math.max(shake,5);
+    for(let i=0;i<13;i++)parts.push({x:x+rnd(-.5,.5)*o.w,y:y+rnd(-.5,.5)*o.h,vx:o.velocity.x*.5+rnd(-4,4),vy:o.velocity.y*.4+rnd(-6,1),r:rnd(6,14),a:rnd(0,6),s:rnd(-.3,.3),l:1,d:rnd(.9,1.7),sq:(o.m==='spike'?'ice':o.m)+'-bit'+(1+i%3)});
+    puff(x,y,5,'#fff',3);sfx[{spike:'ice',shield:'ice',diamond:'steel'}[o.m]||(o.m in sfx?o.m:'snow')]();shake=Math.max(shake,5);
   }else if(o.kind==='guard'){puff(x,y,26,'#fff',7);sfx.snow();gain(10,x,y)}
   else if(o.kind==='boss'){
     spare=LIMIT-thrown();sfx.boom();sfx.yelp();buzz([60,40,140]);slow=.18;slowT=.85;shake=22;puff(x,y,60,'#fff',11);gain(50,x,y);txt(x,y-110,'SNOWED!','#fff',54);
@@ -239,6 +255,7 @@ function fire(){
   const a=AMMO[THROWS[sel]];stepN=0;seenAt=new Map(objs.map(o=>[o.no,spots(o).join()]));cur={s:sel,p:[Math.round(pull.x),Math.round(pull.y)],f:[],e:[]};if(rec)rec.t.push(cur);
   shot(a.k,a.r,a.d,SLING.x+pull.x,SLING.y+pull.y,-pull.x*POWER,-pull.y*POWER);
   if(a.k==='back')Body.setAngularVelocity(shots[shots.length-1],-.3);
+  if(THROWS[sel]===GOLD&&!TEST&&!isTest()){save.goldDay=today();keep()}
   used[sel]=1;state='fly';flightT=0;calm=0;heroJump=1;trail=[];sfx.throw();buzz(25);pull={x:0,y:0};
   $('hint').textContent=a.tip;look=null;if(!save.thrown){save.thrown=1;keep()}ui();
 }
@@ -256,6 +273,46 @@ function special(){
   if(b.k==='fire'){b.up=true;b.fuseUp=.42;ev('u',b.no);Body.setVelocity(b,{x:v.x*.3,y:-19});Body.setAngle(b,-TAU/8);Body.setAngularVelocity(b,0);puff(p.x,p.y,16,'#ffd45e',6);tone(420,.42,{to:1900,v:.16})}
   if(b.k==='cube'){b.pow*=4.3;b.thru=.92;b.wave=[150,31];Body.scale(b,GROW,GROW);ev('g',b.no);grow(b);Body.setVelocity(b,{x:v.x*.8,y:v.y*.8+3})}
   if(b.k==='gift')boom(b);
+  if(b.k==='dragon'){b.isSensor=true;b.met=new Set();b.dir=clamp(Math.atan2(v.y,v.x),-.25,.5);Body.scale(b,2,2);morph(b,'dragon')}
+  if(b.k==='hole'){b.isSensor=true;Body.scale(b,1.8,1.8);morph(b,'hole')}
+  if(b.k==='magnet'){b.isSensor=true;morph(b,'mag')}
+  if(b.k==='snow'){b.gone=true;morph(b,'snow');for(let i=0;i<18;i++){const q=shot('lump',LUMP.r,LUMP.d,FX+ext[0]-230-Math.floor(i/6)*60,-28-(i%6)*52,POWERS.lump[0],-1);q.used=true;q.pow=POWERS.lump[1];q.thru=.8}}
+  if(b.k==='gold'){const l=Math.hypot(v.x,v.y)||1;b.pow*=POWERS.gold[0];b.thru=.93;b.wave=POWERS.gold[1];Body.setDensity(b,.009);Body.setVelocity(b,{x:v.x/l*36,y:v.y/l*36});morph(b,'gold')}
+}
+// ---------- the trophy balls ----------
+const POWERS={lump:[12,.7],gold:[5.2,[150,32]],dragon:[9,20],hole:[380,4.5,90],mag:[650,70,4]}; // tuned with private/shots/n8.py
+// what a ball turns into when you tap: only looks and sound, so a replay can do it too
+function morph(b,how){
+  ev('m',b.no,how);b.how=how;const{x,y}=b.position;
+  if(how==='dragon'){b.r=40;b.grew=time;puff(x,y,26,'#7cc4ee',9);puff(x,y,18,'#fff',8);noise(.8,{f:300,to:1500,v:.5,type:'bandpass'});tone(170,.7,{type:'sawtooth',to:90,v:.12})}
+  if(how==='hole'){b.r=32;b.grew=time;puff(x,y,22,'#6a3fb0',8);tone(400,1.1,{to:45,v:.5})}
+  if(how==='mag'){puff(x,y,16,'#ffd45e',7);for(let i=0;i<5;i++)tone(140,.09,{type:'square',v:.1,at:i*.13})}
+  if(how==='heavy'){puff(x,y,10,'#fff',5);tone(500,.2,{to:120,v:.25})}
+  if(how==='snow'){puff(x,y,30,'#fff',11);noise(1.8,{f:180,to:900,v:1});shake=16;buzz([80,40,120])}
+  if(how==='gold'){puff(x,y,22,'#ffd45e',9);sfx.throw();sfx.star(1)}
+  if(how==='cut'){b.r*=.65;puff(x,y,14,'#c9ecfb',7);sfx.ice()}
+}
+function ice(o){ev('z',o.no);o.m='ice';o.max=MAT.ice.hp;o.hp=Math.min(o.hp,o.max);puff(o.position.x,o.position.y,6,'#c9ecfb',4)}
+// a black hole ends with a bang
+function pop(b){if(b.gone)return;b.gone=true;ev('q',b.no);const{x,y}=b.position;sfx.boom();shake=16;buzz(80);puff(x,y,30,'#6a3fb0',12);puff(x,y,20,'#fff',9);pops.push({ring:1,x,y,t:0});if(mode==='replay')return;
+  for(const o of objs){if(o.dead||o.isStatic)continue;const dx=o.position.x-x,dy=o.position.y-y,d=Math.hypot(dx,dy)||1;if(d>190)continue;const k=1-d/190;Body.setVelocity(o,{x:dx/d*k*14,y:dy/d*k*14-4});if(o.hp>0)harm(o,k*POWERS.hole[2]*b.pow,null,o.position)}}
+// a shield bubble eats the first thing that comes near, and is gone
+function burstBubble(s,o){ev('v',s.no,o?o.no:0);s.gone=true;const{x,y}=s.position;puff(x,y,18,'#8fd6ff',8);if(o)pops.push({ring:1,x:o.position.x,y:o.position.y,t:0});tone(1500,.25,{to:300,v:.25});sfx.ice();if(o)o.dead=true}
+// one half goes on, the other half bounces back; both only half as strong
+function split(s){s.cut=2;if(s.gone)return;const v=s.velocity;Body.scale(s,.65,.65);s.pow*=.5;morph(s,'cut');const n=shot(s.k,s.r,s.density,s.position.x-s.r*2,s.position.y-s.r*2,-Math.abs(v.x)*.5-3,-9);n.cut=2;n.used=true;n.pow=s.pow}
+function powers(){
+  for(const s of shots){if(s.gone)continue;
+    if(s.how&&s.isSensor){const p=s.position,live=objs.filter(o=>!o.dead&&!o.isStatic);s.n=(s.n||0)+1;
+      if(s.how==='dragon'){if(p.y>-45)s.dir=Math.min(s.dir,-.03);const a=s.dir+Math.sin(s.n/13)*.4;Body.setVelocity(s,{x:Math.cos(a)*19,y:Math.sin(a)*19});Body.setAngle(s,a*.6);
+        for(const q of Matter.Query.collides(s,live)){const o=q.bodyA===s||q.bodyA.parent===s?q.bodyB:q.bodyA;if(s.met.has(o))continue;s.met.add(o);if(o.kind==='block'){if(o.m!=='diamond')ice(o);harm(o,POWERS.dragon[0],null,o.position)}else harm(o,POWERS.dragon[1],null,o.position)}
+        if(p.x>FX+ext[1]+260||p.y<-1200)s.gone=true}
+      if(s.how==='hole'){Body.setVelocity(s,{x:0,y:0});Body.setAngle(s,s.n*.14);const[R,K]=POWERS.hole;for(const o of live){const dx=p.x-o.position.x,dy=p.y-o.position.y,d=Math.hypot(dx,dy)||1;if(d>R||o.kind==='shot')continue;if(d<70)harm(o,2,null,o.position);const k=K*(1-d/R*.7)*clamp(5/o.mass,.3,1);Body.setVelocity(o,{x:o.velocity.x*.985+(dx-dy*.3)/d*k,y:o.velocity.y*.985+(dy+dx*.3)/d*k})}
+        if(s.n>130)pop(s)}
+      if(s.how==='mag'){Body.setVelocity(s,{x:0,y:0});Body.setAngle(s,Math.sin(s.n*.5)*.2);const[R,D,W_]=POWERS.mag,L=live.filter(o=>o.m==='steel'&&Math.hypot(o.position.x-p.x,o.position.y-p.y)<R);for(const o of L){const dx=p.x-o.position.x,dy=p.y-o.position.y,d=Math.hypot(dx,dy)||1;if(d<75)harm(o,D,null,o.position);else Body.setVelocity(o,{x:dx/d*24,y:dy/d*24})}
+        if(s.n>150||(!L.length&&s.n>25)){s.isSensor=false;s.pow*=W_;s.thru=.85;Body.setDensity(s,.008);Body.setVelocity(s,{x:9,y:24});morph(s,'heavy')}}
+    }
+    if(!s.gone&&s.k!=='gone')for(const o of objs)if(o.m==='shield'&&!o.dead&&Math.hypot(o.position.x-s.position.x,o.position.y-s.position.y)<BUBBLE+s.r){burstBubble(s,o);break}
+  }
 }
 const GROW=2.5;
 function grow(b){b.r*=GROW;b.grew=time;const{x,y}=b.position;puff(x,y,24,'#fff',9);sfx.ice();tone(150,.35,{type:'triangle',to:520,v:.3})}
@@ -274,7 +331,7 @@ function boom(b){
 const frozen=()=>(state==='intro'||state==='aim')&&!objs.some(o=>o.speed>.25);
 function step(){
   if(mode==='replay'){if(state==='fly')rpStep()}
-  else if(!frozen()){for(const s of shots)if(s.back&&(!s.landed||s.speed>14))s.force.y-=s.mass*eng.gravity.y*eng.gravity.scale;Engine.update(eng,1000/120);if(cur){stepN++;if(stepN%6===0&&cur.f.length<260)record()}}
+  else if(!frozen()){for(const s of shots)if(s.back&&(!s.landed||s.speed>14))s.force.y-=s.mass*eng.gravity.y*eng.gravity.scale;powers();Engine.update(eng,1000/120);for(const s of shots.slice())if(s.cut===1)split(s);if(cur){stepN++;if(stepN%6===0&&cur.f.length<260)record()}}
   for(const s of shots){if(s.keep){Body.setVelocity(s,s.keep);s.keep=null}}
   let dead=objs.filter(o=>o.dead);if(dead.length){objs=objs.filter(o=>!o.dead);dead.forEach(die)}
 }
@@ -290,7 +347,7 @@ function finish(){
   $('etitle').textContent=champ?'You buried everyone! CHAMPION!':down?['','Got \'em!','Great attack!','PERFECT!'][st]:`${FAMILY[foe].name} survived!`;
   $('goals').innerHTML=[tick(down,`Bury ${FAMILY[foe].name} in snow`),tick(g,'Smash every snowman'),tick(down&&spare>0,'Bury them with a throw left')].join('<br>');
   $('again').textContent=st===3?'Attack again':down?'Go for 3 stars':'Try again';$('again').onclick=retry;
-  reward(st,down);
+  tally(st);reward(st,down);
 }
 function testEnd(down,st){
   TEST.tries++;if(down)TEST.won++;const starter=TEST.fort==='start';$('etitle').textContent=down?'Buried!':`${FAMILY[foe].name} survived!`;$('stars').innerHTML=`<i><img src="${ART.star.s}"></i>`.repeat(3);
@@ -301,11 +358,11 @@ function testEnd(down,st){
 }
 function testStart(){
   me='jacob';takeSave({built:1,thrown:1,got:TEST.got.slice()});ui0();foe=rivals()[0];const f=TEST.fort;
-  world_.forts=f==='start'?{}:{[foe]:AUTO().map(p=>p.m?{...p,m:f==='mix'?p.k==='plank'?'wood':p.x<-100?'brick':'ice':f}:p)};TEST.got.length>1?loadout('test'):start('raid');
+  world_.forts=f==='start'?{}:{[foe]:AUTO().map((p,i)=>p.m?{...p,m:f==='trophy'?{1:'spike',5:'bouncy',6:'spike',21:'bouncy',23:'shield',20:'diamond'}[i]||(p.k==='plank'?'steel':'ice'):f==='mix'?p.k==='plank'?'wood':p.x<-100?'brick':'ice':f}:p)};TEST.got.length>1?loadout('test'):start('raid');
 }
 function reward(st,good){
-  const x0=save.xp,w0=save.won,n=Math.round(loot),got=addXp(n);keep();
-  $('stars').innerHTML=`<i><img src="${ART.star.s}"></i>`.repeat(3);$('next').textContent=save.gifts?'Open present!':'Carry on';$('next').onclick=save.gifts?gift:home;
+  const x0=save.xp,w0=save.won,n=Math.round(loot),got=addXp(n);award();keep();
+  $('stars').innerHTML=`<i><img src="${ART.star.s}"></i>`.repeat(3);$('next').textContent=save.golds.length?'Open gold present!':save.gifts?'Open present!':'Carry on';$('next').onclick=presents()?gift:home;
   $('loot').innerHTML='&nbsp;';$('xbar').innerHTML=barHTML(x0,w0);$('end').classList.add('on');$('sign').classList.remove('on');ui();good?sfx.win():sfx.lose();
   [...$('stars').children].forEach((e,i)=>{if(i<st)setTimeout(()=>{e.className='y';sfx.star(i);buzz(30)},450+i*380)});
   const t0=performance.now()+500;let seen=w0;(function up(){if(state!=='end')return;const k=clamp((performance.now()-t0)/1100,0,1);let x=x0+n*k,w=w0;while(got&&x>=need(w)&&w<w0+got){x-=need(w);w++}
@@ -320,7 +377,7 @@ function update(dt){
   const ds=dt*slow*60;
   for(const p of parts){p.x+=p.vx*ds;p.y+=p.vy*ds;p.vy+=(p.sq?.3:.06)*ds;p.vx*=Math.pow(.97,ds);p.l-=dt*slow*p.d;if(p.sq){p.a+=p.s*ds;if(p.y>-3){p.y=-3;p.vy*=-.35;p.vx*=.7}}}
   parts=parts.filter(p=>p.l>0);
-  if(['menu','home','lead','load','gift','build'].includes(state)){if(state==='build')buildTick(dt);const z=state==='build'?buildZ():state==='home'?Math.min(1,W/S/(ext[1]-ext[0]+500)):1,x=state==='build'?FX+buildX:state==='home'?FX-60:BASE,k=1-Math.pow(.01,dt);cam.x+=(x-cam.x)*k;cam.z+=(z-cam.z)*k;cam.y+=(restY(z)-cam.y)*k;if(state!=='build')return;for(const p of pops)p.t+=dt;return}
+  if(['menu','home','lead','load','gift','build','trophy'].includes(state)){if(state==='build')buildTick(dt);const z=state==='build'?buildZ():state==='home'?Math.min(1,W/S/(ext[1]-ext[0]+500)):1,x=state==='build'?FX+buildX:state==='home'?FX-60:BASE,k=1-Math.pow(.01,dt);cam.x+=(x-cam.x)*k;cam.z+=(z-cam.z)*k;cam.y+=(restY(z)-cam.y)*k;if(state!=='build')return;for(const p of pops)p.t+=dt;return}
   acc+=dt*slow;let n=0;while(acc>1/120&&n++<8){step();acc-=1/120}if(n>8)acc=0;
   for(const p of pops)p.t+=dt;pops=pops.filter(p=>p.t<(p.ring?.4:1.1));
   for(const o of objs)if(o.face>0)o.face-=dt;
@@ -328,7 +385,7 @@ function update(dt){
   fly=fly.filter(f=>!f.done);
   if(state==='intro'){intro+=dt;if(intro>3&&mode!=='replay')begin()}if(mode==='replay')rpTick();
   for(const s of shots.slice()){if(s.fuseUp&&(s.fuseUp-=dt*slow)<=0)crackle(s);if(s.k==='stone'&&s.landed&&s.position.y>-s.r*2&&s.speed>4&&lim('slide',40))puff(s.position.x-s.r,-3,2,'#fff',3);if((s.up||s.k==='spark')&&!s.landed&&lim('spark'+s.no,45))puff(s.position.x,s.position.y,1,'#ffd45e',1);
-    if(s.fuse&&(s.fuse-=dt*slow)<=0)boom(s);if(!s.landed&&s.k!=='spark'&&lim('tr',22))trail.push({x:s.position.x,y:s.position.y,r:s.r*.32});
+    if(s.fuse&&(s.fuse-=dt*slow)<=0)boom(s);if(!s.landed&&s.k!=='spark'&&s.k!=='lump'&&!['hole','mag'].includes(s.how)&&lim('tr',22))trail.push({x:s.position.x,y:s.position.y,r:s.r*.32});
     if(s.gone||(s.landed&&time-s.landT>2.6)||s.position.x>FX+1100||s.position.x<-300||(s.back&&s.position.x<SLING.x+30)){s.rm=1;if(!s.gone)puff(s.position.x,s.position.y,14,'#fff',4);Composite.remove(eng.world,s)}}
   shots=shots.filter(s=>!s.rm);
   if(state==='fly'&&mode!=='replay'){
@@ -364,6 +421,8 @@ const FAR=[['far-treePineSnow',-330,210],['far-houseAlt2',-215,120],['far-xmas0'
 const NEAR=[['pine',-150,150,210],['bush',330,70,34],['bush',360,76,24],['pine',900,190,170],['xmas1',985,215,190],['bush',610,120,36],['bush',60,200,40],['pine',-10,330,190],['bush',760,300,44]];
 function bank(y,amp,len,ph,col){c.fillStyle=col;c.beginPath();c.moveTo(-1500,2600);for(let x=-1500;x<=3600;x+=25)c.lineTo(x,y+Math.sin(x/len+ph)*amp+Math.sin(x/len*2.3+ph)*amp*.35);c.lineTo(3600,2600);c.fill()}
 function drawBlock(o){
+  if(o.m==='spike'){const f=1+(o.hp/o.max-1)*.4;c.save();c.translate(o.position.x,o.position.y);c.rotate(o.angle);for(const a of[-UP,0,UP]){c.save();c.rotate(a);c.drawImage(IMG.bush,-27,-o.h/2-27*f,54,33*f);c.restore()}c.restore();return drawBlock({...o,m:'ice'})}
+  if(o.boing&&time-o.boing<.3){const k=Math.sin((time-o.boing)/.3*Math.PI)*.16;c.save();c.translate(o.position.x,o.position.y);c.scale(1+k,1-k);drawBlock({...o,position:{x:0,y:0},boing:0});return c.restore()}
   const{w,h}=o,hurt=1-o.hp/o.max,r=w/h,k=r<.6?'v':r>3?'h':r>1.18?'b':'q';c.save();c.translate(o.position.x,o.position.y);c.rotate(o.angle);
   if(o.roof){if(o.m==='ice'){c.fillStyle='rgba(150,208,238,.55)';c.beginPath();c.moveTo(0,-h*.6);c.lineTo(w*.45,h*.3);c.lineTo(-w*.45,h*.3);c.fill()}c.drawImage(IMG[`${o.m}-r${hurt>.55?2:hurt>.15?1:0}`],-w/2-.5,-h*2/3-.5,w+1,h+1);c.restore();return}
   if(o.m==='ice'){c.fillStyle='rgba(150,208,238,.55)';c.fillRect(-w/2+3,-h/2+3,w-6,h-6)}
@@ -382,9 +441,9 @@ function drawObj(o){
 }
 const SNOW=[['#d3e9f5','#fff'],['#bfdff1','#f1f9fe'],['#9fd0ea','#d9effa'],['#6fb4dc','#b4def4']]; // looks harder with each upgrade
 function snowball(x,y,r,k,a=0,lv=0){
-  if(PIC[k]){c.save();c.translate(x,y);c.rotate(a);const s=r*2.5;c.drawImage(IMG[PIC[k]],-s/2,-s/2,s,s);c.restore();return}
+  if(PIC[k]){c.save();c.translate(x,y);c.rotate(a);if(k==='dragon')c.scale(-1,1);const s=r*2.5;c.drawImage(IMG[PIC[k]],-s/2,-s/2,s,s);c.restore();return}
   if(k==='spark'){c.fillStyle='#e8503f';c.beginPath();c.arc(x,y,r+2,0,TAU);c.fill();c.fillStyle='#ffd45e';c.beginPath();c.arc(x,y,r-1,0,TAU);c.fill();return}
-  c.fillStyle='#a8cfe6';c.beginPath();c.arc(x,y,r+1.5,0,TAU);c.fill();c.fillStyle=SNOW[lv][0];c.beginPath();c.arc(x,y,r,0,TAU);c.fill();c.fillStyle=SNOW[lv][1];c.beginPath();c.arc(x-r*.14,y-r*.16,r*.8,0,TAU);c.fill()}
+  const C=k==='gold'?['#f0a818','#ffd84a','#c07f10']:[...SNOW[lv],'#a8cfe6'];c.fillStyle=C[2];c.beginPath();c.arc(x,y,r+1.5,0,TAU);c.fill();c.fillStyle=C[0];c.beginPath();c.arc(x,y,r,0,TAU);c.fill();c.fillStyle=C[1];c.beginPath();c.arc(x-r*.14,y-r*.16,r*.8,0,TAU);c.fill()}
 // who you have to hit: name, how much is left, and an arrow
 function target(){
   const o=objs.find(o=>o.kind==='boss');if(!o||state==='end')return;const x=o.position.x,y=o.position.y-92+Math.sin(time*4)*4,w=74;
@@ -393,6 +452,7 @@ function target(){
 }
 function label(s,z,col){c.font=`${z}px Lucky`;c.textAlign='center';c.lineJoin='round';c.lineWidth=z*.28;c.strokeStyle=INK;c.strokeText(s,0,0);c.fillStyle=col;c.fillText(s,0,0)}
 function flag(id){
+  wonFlags(id);
   // one long pole: the picture's own bit of pole, stretched down to the snow, with the flag on top. Stands behind the fort.
   const im=IMG['flag'+FAMILY[id].flag],x=FX+ext[1],z=1.15,top=-300;c.drawImage(im,0,38,14,30,x,top+38*z,14*z,-top-38*z+3);
   c.save();c.translate(x,top);c.drawImage(im,0,0,14,40,0,0,14*z,40*z);c.translate(13*z,0);c.transform(1,Math.sin(time*3)*.06,0,1,0,0);c.drawImage(im,13,0,57,60,0,0,57*z,60*z);c.restore();
@@ -408,11 +468,11 @@ function draw(){
   world(1);bank(0,1.6,60,0,'#f7fcff');bank(74,14,170,1,'#e6f3fb');bank(205,20,210,3,'#d6eaf6');
   for(const o of[0,1330])for(const[n,x,y,h]of NEAR)if((h<50||state!=='build')&&(!o||h<50||x+o-FX<ext[0]-40||x+o-FX>ext[1]+40))stand(c,n,x+o,y,h);
   if(state==='home'||state==='build'){flag(me);state==='build'?drawBuild():drawFort()}
-  else if(!['menu','gift','load'].includes(state)){
+  else if(!['menu','gift','load','trophy'].includes(state)){
     flag(own);
     c.fillStyle='#d3e6f3';for(const o of objs){if(o.isStatic)continue;const h=clamp(1+o.position.y/420,0,1);if(h>.55){c.beginPath();c.ellipse(o.position.x,3,(o.w||50)*.5*h+8,5,0,0,TAU);c.fill()}}
     c.beginPath();c.ellipse(50,3,42,6,0,0,TAU);c.fill();c.beginPath();c.ellipse(SLING.x+2,3,20,5,0,0,TAU);c.fill();
-    for(const o of objs)if(o.kind!=='boss')drawObj(o);for(const o of objs)if(o.kind==='boss')drawObj(o);
+    for(const o of objs)if(o.kind!=='boss')drawObj(o);for(const o of objs)if(o.kind==='boss')drawObj(o);bubbles(objs);
     drawSling();
     for(const s of shots)snowball(s.position.x,s.position.y,s.r*(s.grew?1-(1-1/GROW)*Math.max(0,1-(time-s.grew)/.12):1),s.k,s.angle,s.lv);
     target();
@@ -431,7 +491,7 @@ function drawSling(){
   const a=AMMO[THROWS[sel]],lv=tiers[THROWS[sel]],ready=state==='aim',k=clamp(armT*4,0,1),bx=SLING.x+pull.x,by=SLING.y+pull.y,p=Math.hypot(pull.x,pull.y)/PULL;
   // dots showing the first part of the throw
   if(ready&&(drag||demo)&&p*PULL>(pulling()?NOTHROW:12)&&pull.x<0){let x=bx,y=by,vx=-pull.x*POWER,vy=-pull.y*POWER;for(let i=1;i<27;i++){x+=vx;y+=vy;vy+=GRAV;if(y>-4)break;if(i%2===0){const r=8.5-i*.2;c.fillStyle='#8fc0de';c.beginPath();c.arc(x,y,r+2,0,TAU);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(x,y,r,0,TAU);c.fill()}}}
-  c.fillStyle='#fff';for(const t of trail){c.beginPath();c.arc(t.x,t.y,t.r,0,TAU);c.fill()}
+  drawTrail(trail,lookOf(hero).trail);
   // the thrower
   c.save();const win=!objs.some(o=>o.kind==='boss');c.translate(46-p*50,-Math.sin(heroJump*Math.PI)*34-(win?Math.abs(Math.sin(time*7))*20:0));const q=Math.sin(time*4)*.015-p*.07;c.scale(1.05*(1-q),1.05*(1+q));drawChibi(c,hero,{mood:win||heroJump>.2?'cheer':drag?'aim':'happy',blink:time%2.9<.12,arm:p,t:time});c.restore();
   // slingshot from three planks
@@ -464,7 +524,7 @@ function ui0(){
 }
 function makeIcons(){
   icons=AMMO.map((a,i)=>{const l=save?save.ammo[i]:0;const v=document.createElement('canvas'),k=c;v.width=v.height=96;c=v.getContext('2d');
-    if(a.k==='trio'){snowball(27,63,18,a.k,0,l);snowball(69,63,18,a.k,0,l);snowball(48,29,18,a.k,0,l)}else snowball(48,48,a.k==='big'?43:a.k==='gift'?34:PIC[a.k]?38:26,a.k,0,l);c=k;return v.toDataURL()});
+    if(a.k==='trio'){snowball(27,63,18,a.k,0,l);snowball(69,63,18,a.k,0,l);snowball(48,29,18,a.k,0,l)}else snowball(48,48,a.k==='big'?43:a.k==='gold'?34:a.k==='gift'?34:PIC[a.k]?38:26,a.k,0,l);c=k;return v.toDataURL()});
 }
 function ui(){
   const play=['intro','aim','fly'].includes(state),mine=play&&mode==='raid',on=(id,b,d)=>$(id).style.display=b?d:'none';

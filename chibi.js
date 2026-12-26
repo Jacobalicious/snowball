@@ -17,6 +17,8 @@ function stand(c,n,x,y,h){const i=IMG[n],w=i.width*h/i.height;c.drawImage(i,x-w/
 const FACE={happy:'smile',angry:'evil',aim:'gloating',ouch:'fright',dizzy:'dead',cheer:'cute'};
 // o: {mood, snow:0-3, blink, arm:0..1, t}
 function drawChibi(c,id,o={}){
+  // trophy outfits: gold clothes, or the secret Santa
+  const look=typeof lookOf==='function'?lookOf(id):{};if(look.santa)id='santa';else if(look.gold)id+='-gold';
   const mood=o.mood||'happy',t=o.t||0,L=n=>{const a=ART[n];if(a)c.drawImage(IMG[n],a.x,a.y)};
   c.save();c.imageSmoothingQuality='high';c.scale(.41,.41);c.translate(-165,-354);
   L(id+'-under');
@@ -24,7 +26,7 @@ function drawChibi(c,id,o={}){
     const a=mood==='cheer'?2.5+Math.sin(t*12+s)*.25:mood==='ouch'?2.3:.35+(o.arm||0)*(s>0?1.45:.4);
     c.save();c.translate(165+s*32,274);c.rotate(-s*a);c.drawImage(IMG[id+'-arm'],-65,-70);c.restore();
   }
-  L(id+'-over');L('face-'+(o.blink&&(mood==='happy'||mood==='cheer')?'tempered':FACE[mood]));L(id+'-glass');
+  L(id+'-over');L('face-'+(o.blink&&(mood==='happy'||mood==='cheer')?'tempered':FACE[mood]));L(id.replace('-gold','')+'-glass');
   const sn=o.snow||0;if(sn>0){blob(c,112,122,24);blob(c,84,214,14)}if(sn>1){blob(c,216,232,20);blob(c,182,292,18)}if(sn>2)blob(c,165,66,34);
   c.restore();
 }
