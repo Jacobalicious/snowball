@@ -24,6 +24,7 @@ function oldSave(){
   // everybody got more ice on 12-23: older saves get the difference once
   if(!save.more){if(had){const b=save.bag;b['plank-ice']=(b['plank-ice']||0)+6;b['long-ice']=(b['long-ice']||0)+2;b['block-ice']=(b['block-ice']||0)+8;b.guard=(b.guard||0)+1}save.more=1}
   if(!Array.isArray(save.got))save.got=save.ammo.map((l,i)=>i===0||l>0?1:0);
+  while(save.got.length<AMMO.length)save.got.push(0);while(save.ammo.length<AMMO.length)save.ammo.push(0); // new kinds of snowballs since
   save.fort=clean(save.fort);if(!save.fort.some(p=>p.k==='boss'))save.fort.push(START()[0]);
 }
 // one piece -> a real body in the world
@@ -199,12 +200,12 @@ function prizes(){
   for(const[r,key,n,name,s]of[[0,'plank-wood',2,'2 x Wood plank','Harder to break than ice'],[0,'block-wood',2,'2 x Wood block','Harder to break than ice'],[0,'long-wood',1,'Long wood plank','A roof that holds'],[0,'guard',1,'Extra snowman','One more guard for your fort'],
     [1,'plank-brick',1,'Brick plank','The strongest there is'],[1,'block-brick',1,'Brick block','The strongest there is'],[1,'long-brick',1,'Long brick plank','The strongest roof there is'],[2,'block-brick',3,'3 x Brick block','A whole wall of brick'],[2,'plank-brick',3,'3 x Brick plank','The strongest there is']]){
     const have=save.bag[key]||0;if(have+n<=MOST)add(r,pic(key),name,s,()=>save.bag[key]=have+n,1)}
-  const n=save.got.indexOf(0);if(n>0)L.push({r:n===3?2:1,img:n,n:`${AMMO[n].n}!`,s:`New snowball! ${AMMO[n].tip}`,f:()=>save.got[n]=1,unlock:n});
+  const n=save.got.indexOf(0);if(n>0)L.push({r:n>=3?2:1,img:n,n:`${AMMO[n].n}!`,s:`New snowball! ${AMMO[n].tip}`,f:()=>save.got[n]=1,unlock:n});
   AMMO.forEach((a,i)=>{if(!save.got[i])return;const l=save.ammo[i];if(l<3)add(l?1:0,i,`Stronger ${a.n}`,`Now made of ${TIERS[l+1].toLowerCase()}`,()=>save.ammo[i]++);if(l<2)add(2,i,`Super ${a.n}`,`2 levels up: ${TIERS[l+2].toLowerCase()}`,()=>save.ammo[i]+=2)});
   return L;
 }
 function roll(){
-  const L=prizes(),u=L.find(p=>p.unlock);if(u&&save.opened>=2*(u.unlock-1))return u; // present 1, 3 and 5 bring a new snowball at the latest
+  const L=prizes(),u=L.find(p=>p.unlock);if(u&&save.opened>=2*(u.unlock-1))return u; // present 1, 3, 5 and 7 bring a new snowball at the latest
   let n=Math.random()*100,r=n<RARE[2][2]?2:n<RARE[2][2]+RARE[1][2]?1:0;const has_=q=>L.some(p=>p.r===q);if(!has_(r))r=[2,1,0].find(has_);
   const O=L.filter(p=>p.r===r);return O[Math.floor(Math.random()*O.length)];
 }

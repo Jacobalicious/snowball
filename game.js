@@ -14,11 +14,11 @@ const DX=820,FX=610+DX,BASE=430; // how far the fort is moved away, its middle, 
 // ---------- save ----------
 let save,me='jacob';
 // a test game from the admin page: ?stay&test=ice-all-4 = fort, snowballs (plain or all), throws. Nothing is saved or sent.
-const TEST=(t=>t&&(([fort,balls,n])=>({fort,got:balls==='all'?[1,1,1,1]:[1,0,0,0],n:n==='5'?5:4,won:0,tries:0}))(t.split('-')))(new URLSearchParams(location.search).get('test'));
+const TEST=(t=>t&&(([fort,balls,n])=>({fort,got:balls==='all'?[1,1,1,1,1]:[1,0,0,0,0],n:n==='5'?5:4,won:0,tries:0}))(t.split('-')))(new URLSearchParams(location.search).get('test'));
 // every person has their own save on the phone
 // one higher (here and in server.py) = everybody starts from scratch; saves of older seasons are thrown away
 try{for(const k of Object.keys(localStorage))if(/^snow(clash|out)/.test(k)&&!k.startsWith('snowclash'+SEASON+'-')&&k!=='snowout'+SEASON)localStorage.removeItem(k)}catch{}
-const FRESH=()=>({v:0,xp:0,won:0,gifts:0,opened:0,stars:{},ammo:[0,0,0,0],fort:START(),built:0,thrown:0,seen:0});
+const FRESH=()=>({v:0,xp:0,won:0,gifts:0,opened:0,stars:{},ammo:[0,0,0,0,0],fort:START(),built:0,thrown:0,seen:0});
 function takeSave(o){save=FRESH();if(o&&typeof o==='object')Object.assign(save,o);oldSave();if(!TEST)try{localStorage['snowclash'+SEASON+'-'+me]=JSON.stringify(save)}catch{}}
 function fetchSave(){let o=null;try{o=JSON.parse(localStorage['snowclash'+SEASON+'-'+me]||'null')}catch{}takeSave(o)}
 const keep=()=>{if(TEST)return;save.v=(save.v||0)+1;try{localStorage['snowclash'+SEASON+'-'+me]=JSON.stringify(save)}catch{}push()};
@@ -53,10 +53,13 @@ const AMMO=[
   {k:'trio',n:'Triplets',r:15,d:.0042,tip:'Tap in the air to split into 3!'},
   {k:'big', n:'Big One', r:27,d:.0034,tip:'Tap in the air to slam down!'},
   {k:'gift',n:'Boom Gift',r:17,d:.003,tip:'Tap in the air to explode!'},
+  {k:'back',n:'Boomerang',r:18,d:.0042,tip:'Tap in the air to fly straight back!'},
 ];
 // which snowballs you get each raid: only plain ones at first, presents swap in the special ones (save.got)
 // (4 a raid; recordings from when it was 5 have no n)
-const ALLTHROWS=[0,1,2,3],throwsOf=(got,n=4)=>[...ALLTHROWS,0].slice(0,n).map(i=>got[i]?i:0);let THROWS=ALLTHROWS;
+const ALLTHROWS=[0,1,2,3],throwsOf=(got,n=4)=>[...ALLTHROWS,0].slice(0,n).map(i=>got[i]?i:0);let THROWS=ALLTHROWS,LIMIT=4;
+// THROWS = what is in the tray: everything you have, filled up with plain ones. LIMIT = how many of those you may throw. (Recordings from before the boomerang have no th.)
+const trayOf=(got,n)=>{const l=AMMO.map((_,i)=>i).filter(i=>got[i]);while(l.length<n)l.push(0);return l},thrown=()=>used.filter(Boolean).length;
 const MAT={ice:{hp:9,d:.0009,fr:.35},wood:{hp:27,d:.001,fr:.7},brick:{hp:48,d:.0014,fr:.9}};
 let eng,objs=[],shots=[],parts=[],pops=[],fly=[],foe='mom',mode='raid',hero='jacob',own='mom',tiers=[0,0,0,0],look=null,state='menu',used=[],sel=0,drag=null,pull={x:0,y:0},armT=0,
   shake=0,slow=1,slowT=0,time=0,loot=0,shown=0,combo=0,comboT=0,bubble=null,armed=false,flightT=0,calm=0,cam={x:BASE,y:0,z:1},camGoal=null,intro=0,ending=0,sinceShot=0,acc=0,heroJump=0,trail=[];
@@ -107,11 +110,11 @@ function load(){
   foeV=world_.vers[foe]||0;world(mine||[]);if(!mine&&!R){FORTS[Object.keys(FAMILY).indexOf(foe)%FORTS.length]();WALLS();for(const o of objs)Body.translate(o,{x:DX,y:0})}
   if(R)for(const p of R.fort)spawn(p);
   shots=[];parts=[];pops=[];fly=[];trail=[];cur=null;
-  hero=R?rp.r.by:me;own=R?rp.r.to:foe;look=null;tiers=R?R.lv:save.ammo;THROWS=R?throwsOf(R.got||[1,1,1,1],R.n||5):throwsOf(save.got,TEST?TEST.n:4);
+  hero=R?rp.r.by:me;own=R?rp.r.to:foe;look=null;tiers=R?R.lv:save.ammo;LIMIT=R?R.n||5:TEST?TEST.n:4;THROWS=!R?trayOf(save.got,LIMIT):Array.isArray(R.th)?R.th.map(i=>AMMO[i]?i:0):throwsOf(R.got||[1,1,1,1],LIMIT);
   for(const o of objs)if(o.kind==='boss')o.hp=o.max=BOSSHP;
   armed=false;Events.off(eng,'collisionStart');Events.on(eng,'collisionStart',hits);if(!R)for(let i=0;i<(mine?40:150);i++)Engine.update(eng,1000/120);
   objs.forEach((o,i)=>{o.no=i});sid=100;
-  if(!R)rec={n:THROWS.length,lv:save.ammo.slice(),got:save.got.slice(),fort:objs.map(o=>({k:o.kind,m:o.m,w:o.w,h:o.h,x:Math.round(o.position.x-FX),y:Math.round(o.position.y),a:+o.angle.toFixed(2)})),t:[]};
+  if(!R)rec={n:LIMIT,th:THROWS.slice(),lv:save.ammo.slice(),got:save.got.slice(),fort:objs.map(o=>({k:o.kind,m:o.m,w:o.w,h:o.h,x:Math.round(o.position.x-FX),y:Math.round(o.position.y),a:+o.angle.toFixed(2)})),t:[]};
   armed=true;used=[];sel=0;loot=shown=0;combo=0;pull={x:0,y:0};drag=null;bubble=null;ending=0;slow=1;state='intro';intro=0;calm=0;acc=0;
   top0=Math.max(...objs.map(o=>-o.bounds.min.y+(o.kind==='boss'?50:0)));spare=0;totals={guard:count('guard'),block:count('block')};
   $('sign').textContent=R?`${FAMILY[hero].name} attacks ${own===me?'your fort':FAMILY[own].name}!`:isTest()?'Can your fort take it?':`Bury ${FAMILY[foe].name} in snow!`;$('sign').classList.add('on');$('hint').textContent='';ui();
@@ -141,6 +144,7 @@ function rpStep(){
     if(k==='s'){const A=AMMO.find(q=>q.k===a[1]);if(A){sid=a[0];shot(A.k,clamp(a[2],5,40),A.d,FX+a[3],a[4],0,0)}}
     if(k==='l'&&s){s.landed=true;s.landT=time;puff(s.position.x,s.position.y,10,'#fff',5);shake=8;sfx.thud(.7)}
     if(k==='b'&&s)boom(s);
+    if(k==='r'&&s)s.back=true;
     if(k==='x'){puff(FX+a[0],a[1],18,'#fff',6);sfx.throw()}
     if(k==='h'&&o)bonk(o,o.position)}
 }
@@ -197,7 +201,7 @@ function die(o){
     puff(x,y,5,'#fff',3);sfx[o.m==='ice'?'ice':o.m==='wood'?'wood':'snow']();shake=Math.max(shake,5);
   }else if(o.kind==='guard'){puff(x,y,26,'#fff',7);sfx.snow();gain(10,x,y)}
   else if(o.kind==='boss'){
-    spare=THROWS.length-used.filter(Boolean).length;sfx.boom();sfx.yelp();buzz([60,40,140]);slow=.18;slowT=.85;shake=22;puff(x,y,60,'#fff',11);gain(50,x,y);txt(x,y-110,'SNOWED!','#fff',54);
+    spare=LIMIT-thrown();sfx.boom();sfx.yelp();buzz([60,40,140]);slow=.18;slowT=.85;shake=22;puff(x,y,60,'#fff',11);gain(50,x,y);txt(x,y-110,'SNOWED!','#fff',54);
     // buried in a snowball
     const q=add(Object.assign(Bodies.circle(x,y+8,44,{density:.0008,friction:.9,frictionAir:.01}),{kind:'buried',no:99}));Body.setVelocity(q,o.velocity);if(cur)seenAt.delete(99);camGoal={x,y,t:1.1};
   }
@@ -211,6 +215,7 @@ function shot(k,r,d,x,y,vx,vy){const b=Bodies.circle(x,y,r,{density:d,friction:.
 function fire(){
   const a=AMMO[THROWS[sel]];stepN=0;seenAt=new Map(objs.map(o=>[o.no,spots(o).join()]));cur={s:sel,p:[Math.round(pull.x),Math.round(pull.y)],f:[],e:[]};if(rec)rec.t.push(cur);
   shot(a.k,a.r,a.d,SLING.x+pull.x,SLING.y+pull.y,-pull.x*POWER,-pull.y*POWER);
+  if(a.k==='back')Body.setAngularVelocity(shots[shots.length-1],-.3);
   used[sel]=1;state='fly';flightT=0;calm=0;heroJump=1;trail=[];sfx.throw();buzz(25);pull={x:0,y:0};
   $('hint').textContent=a.tip;look=null;if(!save.thrown){save.thrown=1;keep()}ui();
 }
@@ -220,6 +225,8 @@ function special(){
   if(b.k==='ball'){const l=Math.hypot(v.x,v.y)||1,k=Math.max(30,l*1.5)/l;Body.setVelocity(b,{x:v.x*k,y:v.y*k});puff(p.x,p.y,16,'#fff',5);sfx.throw()}
   if(b.k==='trio'){for(const s of[-1,1]){const n=shot('trio',13,.0042,p.x,p.y+s*30,v.x*1.05,v.y+s*2.8);n.used=true}puff(p.x,p.y,16,'#fff',5);sfx.snow()}
   if(b.k==='big'){Body.setVelocity(b,{x:v.x*.35,y:27});puff(p.x,p.y,20,'#fff',6);tone(700,.3,{to:120,v:.3})}
+  // boomerang: one straight line back to the slingshot, nothing pulls it down on the way (see step)
+  if(b.k==='back'){const dx=SLING.x-p.x,dy=SLING.y-p.y,l=Math.hypot(dx,dy)||1;b.back=true;ev('r',b.no);Body.setVelocity(b,{x:dx/l*30,y:dy/l*30});Body.setAngularVelocity(b,-.5);puff(p.x,p.y,16,'#fff',5);sfx.throw()}
   if(b.k==='gift')boom(b);
 }
 function boom(b){
@@ -233,7 +240,7 @@ function boom(b){
 const frozen=()=>(state==='intro'||state==='aim')&&!objs.some(o=>o.speed>.25);
 function step(){
   if(mode==='replay'){if(state==='fly')rpStep()}
-  else if(!frozen()){Engine.update(eng,1000/120);if(cur){stepN++;if(stepN%6===0&&cur.f.length<260)record()}}
+  else if(!frozen()){for(const s of shots)if(s.back&&!s.landed)s.force.y-=s.mass*eng.gravity.y*eng.gravity.scale;Engine.update(eng,1000/120);if(cur){stepN++;if(stepN%6===0&&cur.f.length<260)record()}}
   for(const s of shots){if(s.keep){Body.setVelocity(s,s.keep);s.keep=null}}
   let dead=objs.filter(o=>o.dead);if(dead.length){objs=objs.filter(o=>!o.dead);dead.forEach(die)}
 }
@@ -287,11 +294,11 @@ function update(dt){
   fly=fly.filter(f=>!f.done);
   if(state==='intro'){intro+=dt;if(intro>3&&mode!=='replay')begin()}if(mode==='replay')rpTick();
   for(const s of shots){if(s.fuse&&(s.fuse-=dt*slow)<=0)boom(s);if(!s.landed&&lim('tr',22))trail.push({x:s.position.x,y:s.position.y,r:s.r*.32});
-    if(s.gone||(s.landed&&time-s.landT>2.6)||s.position.x>FX+800||s.position.x<-300){s.rm=1;if(!s.gone)puff(s.position.x,s.position.y,14,'#fff',4);Composite.remove(eng.world,s)}}
+    if(s.gone||(s.landed&&time-s.landT>2.6)||s.position.x>FX+800||s.position.x<-300||(s.back&&!s.landed&&s.position.x<SLING.x+30)){s.rm=1;if(!s.gone)puff(s.position.x,s.position.y,14,'#fff',4);Composite.remove(eng.world,s)}}
   shots=shots.filter(s=>!s.rm);
   if(state==='fly'&&mode!=='replay'){
     flightT+=dt;const moving=objs.some(o=>o.speed>.9&&o.position.x<FX+700);calm=moving||shots.some(s=>!s.landed)||slowT>0?0:calm+dt;
-    if(calm>.8||flightT>9){cur=null;const b=objs.some(o=>o.kind==='boss'),rest=objs.some(o=>o.kind==='guard'),left=THROWS.findIndex((_,i)=>!used[i]);
+    if(calm>.8||flightT>9){cur=null;const b=objs.some(o=>o.kind==='boss'),rest=objs.some(o=>o.kind==='guard'),left=thrown()>=LIMIT?-1:THROWS.findIndex((_,i)=>!used[i]);
       if(left<0||(!b&&!rest)){ending+=dt;if(ending>.55)finish()}else{sel=left;state='aim';armT=0;hint();ui();if(!b)$('hint').textContent='Buried! Now smash the snowmen for another star.'}}
   }
   armT+=dt;
@@ -337,7 +344,7 @@ function drawObj(o){
 }
 const SNOW=[['#d3e9f5','#fff'],['#bfdff1','#f1f9fe'],['#9fd0ea','#d9effa'],['#6fb4dc','#b4def4']]; // looks harder with each upgrade
 function snowball(x,y,r,k,a=0,lv=0){
-  if(k==='gift'){c.save();c.translate(x,y);c.rotate(a);const s=r*2.5;c.drawImage(IMG.gift,-s/2,-s/2,s,s);c.restore();return}
+  if(k==='gift'||k==='back'){c.save();c.translate(x,y);c.rotate(a);const s=r*2.5;c.drawImage(k==='gift'?IMG.gift:IMG.boomerang,-s/2,-s/2,s,s);c.restore();return}
   c.fillStyle='#a8cfe6';c.beginPath();c.arc(x,y,r+1.5,0,TAU);c.fill();c.fillStyle=SNOW[lv][0];c.beginPath();c.arc(x,y,r,0,TAU);c.fill();c.fillStyle=SNOW[lv][1];c.beginPath();c.arc(x-r*.14,y-r*.16,r*.8,0,TAU);c.fill()}
 // who you have to hit: name, how much is left, and an arrow
 function target(){
@@ -414,7 +421,7 @@ function ui0(){
 }
 function makeIcons(){
   icons=AMMO.map((a,i)=>{const l=save?save.ammo[i]:0;const v=document.createElement('canvas'),k=c;v.width=v.height=96;c=v.getContext('2d');
-    if(a.k==='trio'){snowball(27,63,18,a.k,0,l);snowball(69,63,18,a.k,0,l);snowball(48,29,18,a.k,0,l)}else snowball(48,48,a.k==='big'?43:a.k==='gift'?34:26,a.k,0,l);c=k;return v.toDataURL()});
+    if(a.k==='trio'){snowball(27,63,18,a.k,0,l);snowball(69,63,18,a.k,0,l);snowball(48,29,18,a.k,0,l)}else snowball(48,48,a.k==='big'?43:a.k==='gift'?34:a.k==='back'?38:26,a.k,0,l);c=k;return v.toDataURL()});
 }
 function ui(){
   const play=['intro','aim','fly'].includes(state),mine=play&&mode==='raid',on=(id,b,d)=>$(id).style.display=b?d:'none';
@@ -426,8 +433,8 @@ function ui(){
 const faces={};
 function goalUI(){
     const row=(img,done,s)=>`<b class="${done?'ok':''}"><img src="${img}">${done?'Done':s}</b>`,g=count('guard');faces[own]=faces[own]||portrait(own);
-  if(mode==='replay'){$('goalbar').innerHTML=`<b><img src="${faces[own]}">${count('boss')?own===me?'You':FAMILY[own].name:'Buried!'}</b><b><img src="${icons[0]}">${THROWS.length-used.filter(Boolean).length} to go</b>`;return}
-  $('goalbar').innerHTML=row(faces[own],!count('boss'),'Bury')+row(ART.snowman.s,!g,`${totals.guard-g}/${totals.guard}`);
+  if(mode==='replay'){$('goalbar').innerHTML=`<b><img src="${faces[own]}">${count('boss')?own===me?'You':FAMILY[own].name:'Buried!'}</b><b><img src="${icons[0]}">${LIMIT-thrown()} to go</b>`;return}
+  $('goalbar').innerHTML=row(faces[own],!count('boss'),'Bury')+row(ART.snowman.s,!g,`${totals.guard-g}/${totals.guard}`)+(THROWS.length>LIMIT?`<b><img src="${icons[0]}">${LIMIT-thrown()} left</b>`:'');
 }
 let picking='me',pickMe=me,swapper=!!ADMIN; // swapper = the admin's phone: home has a button to play as someone else
 function menu(m){
