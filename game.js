@@ -251,17 +251,17 @@ function special(){
   // boomerang: one straight line back to the slingshot, nothing pulls it down on the way (see step)
   if(b.k==='back'){const dx=SLING.x-p.x,dy=SLING.y-p.y,l=Math.hypot(dx,dy)||1;b.back=true;b.pow*=1.2;b.thru=.76;Body.setDensity(b,.005);ev('r',b.no);Body.setVelocity(b,{x:dx/l*32,y:dy/l*32});Body.setAngularVelocity(b,-.5);puff(p.x,p.y,16,'#fff',5);sfx.throw()}
   // curling stone: drops, then slides along the snow into the bottom of the fort
-  if(b.k==='stone'){b.pow*=5.5;b.thru=.96;b.wave=[95,24];Body.setDensity(b,.01);Body.setVelocity(b,{x:Math.max(21,v.x),y:20});puff(p.x,p.y,16,'#fff',5);tone(600,.25,{to:160,v:.25})}
+  if(b.k==='stone'){b.pow*=3.2;b.thru=.9;b.wave=[80,12];Body.setDensity(b,.01);Body.setVelocity(b,{x:Math.max(21,v.x),y:20});puff(p.x,p.y,16,'#fff',5);tone(600,.25,{to:160,v:.25})}
   // firecracker: up, then it bursts (see update)
   if(b.k==='fire'){b.up=true;b.fuseUp=.42;ev('u',b.no);Body.setVelocity(b,{x:v.x*.3,y:-19});Body.setAngle(b,-TAU/8);Body.setAngularVelocity(b,0);puff(p.x,p.y,16,'#ffd45e',6);tone(420,.42,{to:1900,v:.16})}
-  if(b.k==='cube'){b.pow*=5.5;b.thru=.95;b.wave=[170,42];Body.scale(b,GROW,GROW);ev('g',b.no);grow(b);Body.setVelocity(b,{x:v.x*.8,y:v.y*.8+3})}
+  if(b.k==='cube'){b.pow*=3;b.thru=.88;b.wave=[130,20];Body.scale(b,GROW,GROW);ev('g',b.no);grow(b);Body.setVelocity(b,{x:v.x*.8,y:v.y*.8+3})}
   if(b.k==='gift')boom(b);
 }
 const GROW=2.5;
 function grow(b){b.r*=GROW;b.grew=time;const{x,y}=b.position;puff(x,y,24,'#fff',9);sfx.ice();tone(150,.35,{type:'triangle',to:520,v:.3})}
 function crackle(b){
   if(b.gone)return;b.gone=true;ev('p',b.no);const{x,y}=b.position,v=b.velocity;sfx.boom();shake=12;buzz(60);puff(x,y,26,'#ffd45e',11);puff(x,y,22,'#e8503f',9);pops.push({ring:1,x,y,t:0});
-  if(mode!=='replay')for(let i=0;i<9;i++){const q=shot('spark',SPARK.r,SPARK.d,x+(i-4)*17,y+Math.abs(i-4)*4,(i-4)*1.5+v.x*.3,11-Math.abs(i-4)*.6);q.used=true;q.pow*=3;q.thru=.9;q.wave=[60,14]}
+  if(mode!=='replay')for(let i=0;i<9;i++){const q=shot('spark',SPARK.r,SPARK.d,x+(i-4)*17,y+Math.abs(i-4)*4,(i-4)*1.5+v.x*.3,11-Math.abs(i-4)*.6);q.used=true;q.pow*=.75;q.thru=.7}
 }
 function boom(b){
   if(b.gone)return;b.gone=true;ev('b',b.no);const{x,y}=b.position;sfx.boom();shake=20;buzz(90);slow=.35;slowT=.25;
@@ -427,11 +427,10 @@ function draw(){
 }
 function drawSling(){
   // first time ever: the slingshot shows how it is done
-  $('nope').style.display=pulling()?'block':'none';$('nope').classList.toggle('on',!!(drag&&drag.off));
   const demo=state==='aim'&&!drag&&mode==='raid'&&!save.thrown&&look===null;if(demo){const k=clamp((time%2.4)/1.2,0,1)*(time%2.4<1.9?1:0);pull={x:-88*k,y:34*k}}
   const a=AMMO[THROWS[sel]],lv=tiers[THROWS[sel]],ready=state==='aim',k=clamp(armT*4,0,1),bx=SLING.x+pull.x,by=SLING.y+pull.y,p=Math.hypot(pull.x,pull.y)/PULL;
   // dots showing the first part of the throw
-  if(ready&&(drag||demo)&&p>.12){let x=bx,y=by,vx=-pull.x*POWER,vy=-pull.y*POWER;for(let i=1;i<27;i++){x+=vx;y+=vy;vy+=GRAV;if(y>-4)break;if(i%2===0){const r=8.5-i*.2;c.fillStyle='#8fc0de';c.beginPath();c.arc(x,y,r+2,0,TAU);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(x,y,r,0,TAU);c.fill()}}}
+  if(ready&&(drag||demo)&&p*PULL>(pulling()?NOTHROW:12)&&pull.x<0){let x=bx,y=by,vx=-pull.x*POWER,vy=-pull.y*POWER;for(let i=1;i<27;i++){x+=vx;y+=vy;vy+=GRAV;if(y>-4)break;if(i%2===0){const r=8.5-i*.2;c.fillStyle='#8fc0de';c.beginPath();c.arc(x,y,r+2,0,TAU);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(x,y,r,0,TAU);c.fill()}}}
   c.fillStyle='#fff';for(const t of trail){c.beginPath();c.arc(t.x,t.y,t.r,0,TAU);c.fill()}
   // the thrower
   c.save();const win=!objs.some(o=>o.kind==='boss');c.translate(46-p*50,-Math.sin(heroJump*Math.PI)*34-(win?Math.abs(Math.sin(time*7))*20:0));const q=Math.sin(time*4)*.015-p*.07;c.scale(1.05*(1-q),1.05*(1+q));drawChibi(c,hero,{mood:win||heroJump>.2?'cheer':drag?'aim':'happy',blink:time%2.9<.12,arm:p,t:time});c.restore();
@@ -446,15 +445,14 @@ function drawSling(){
 // ---------- input ----------
 cv.addEventListener('pointerdown',e=>{wake();if(state==='build')return buildDown(e);if(state==='intro'){if(intro>.4)mode==='replay'?intro=9:begin();return}if(mode==='replay')return;if(state==='fly')return special();if(state!=='aim'||drag)return;
   const q=pt(e),w=toWorld(q.x,q.y);drag={x:q.x,y:q.y,id:e.pointerId,pan:Math.hypot(w.x-SLING.x+45,w.y+70)>190,from:cam.x};pull={x:0,y:0};try{cv.setPointerCapture(e.pointerId)}catch{}});
-// cancel a throw: drag the snowball onto the Cancel sign (or back to the slingshot, or press Esc)
+const NOTHROW=34; // pulled less than this = no throw, and no dots
+// cancel a throw: pull the snowball back to the slingshot and let go (or press Esc)
 const pulling=()=>state==='aim'&&drag&&!drag.pan&&!drag.ai;
-function onNope(e){const r=$('nope').getBoundingClientRect(),m=14;return r.width>0&&e.clientX>r.left-m&&e.clientX<r.right+m&&e.clientY>r.top-m&&e.clientY<r.bottom+m}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&pulling()){drag=null;pull={x:0,y:0};hint()}});
 cv.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const q=pt(e);
   if(drag.pan){look=clamp(drag.from-(q.x-drag.x)/(S*cam.z),BASE,Math.max(FX+40,mid()+60));lookUI();return}
-  const off=onNope(e);if(off!==!!drag.off){drag.off=off;buzz(15)}if(off){pull={x:0,y:0};return}
   const u=Math.max(S*.9,.5);let x=(q.x-drag.x)/u,y=(q.y-drag.y)/u;const l=Math.hypot(x,y),was=Math.hypot(pull.x,pull.y);if(l>PULL){x*=PULL/l;y*=PULL/l}if(SLING.y+y>-16)y=-16-SLING.y;pull={x,y};if(l>18)$('hint').textContent='';const now=Math.hypot(x,y);if(Math.floor(now/12)!==Math.floor(was/12))sfx.tick(now/PULL)});
-const letGo=e=>{if(!drag||e.pointerId!==drag.id)return;const pan=drag.pan,off=!pan&&onNope(e);drag=null;if(off){pull={x:0,y:0};look=null;hint();lookUI();return}if(pan){if(look<BASE+60)look=null;lookUI();return}look=null;if(state==='aim'&&Math.hypot(pull.x,pull.y)>26&&pull.x<0)fire();else{pull={x:0,y:0};hint()}lookUI()};
+const letGo=e=>{if(!drag||e.pointerId!==drag.id)return;const pan=drag.pan;drag=null;if(pan){if(look<BASE+60)look=null;lookUI();return}look=null;if(state==='aim'&&Math.hypot(pull.x,pull.y)>NOTHROW&&pull.x<0)fire();else{pull={x:0,y:0};hint()}lookUI()};
 cv.addEventListener('pointerup',letGo);cv.addEventListener('pointercancel',e=>{if(drag&&e.pointerId===drag.id){drag=null;pull={x:0,y:0}}});
 function lookUI(){$('look').textContent=look!==null&&look>=FX-300?'Back to me':'See the fort'}
 

@@ -17,7 +17,6 @@ h1,h2{font-weight:400}
 .rnd{background-image:var(--box);width:4.2rem;justify-content:center;padding:.4rem 0 0}
 .btn{color:#fff3dc;background:var(--wood) 0 0/100% 100%;font-size:2rem;padding:1.5rem 2.2rem 1rem;white-space:nowrap}
 .btn:active{transform:translateY(.2rem)}.btn img{width:2rem;height:2rem;vertical-align:-.3rem}.btn.sm{font-size:1.5rem;padding:1.2rem 1.5rem .8rem}
-#nope{display:none;position:absolute;left:52%;bottom:calc(var(--b) + .6rem);pointer-events:none}#nope.on{filter:brightness(1.35);transform:scale(1.18)}
 .btn.main{font-size:2.6rem;padding:1.8rem 3rem 1.2rem}.btn:disabled{opacity:.45}
 .top{position:absolute;top:1rem;left:var(--l);right:var(--r);display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;gap:1rem}.top>*{pointer-events:auto}
 #goalbar b{font-weight:400;display:flex;align-items:center;gap:.3rem;margin-right:.7rem}#goalbar b:last-child{margin:0}#goalbar .ok{color:#ffd23e}#goalbar{pointer-events:none}
@@ -93,8 +92,7 @@ h1,h2{font-weight:400}
 @media(max-height:430px){#tagbox .board{width:min(560px,100%);padding:20px 30px 16px;gap:7px}#tagbox h2{font-size:24px}#tagbox .btn,#tagbox .btn.main{font-size:18px;padding:11px 20px 7px}}
 </style></head><body><div id="app">
 <canvas id="c"></canvas>
-<div class="btn" id="nope">Cancel</div>
-<div class="top" id="hud"><div class="rowb"><button class="pill rnd" id="quit">X</button><button class="pill" id="retry">Retry</button></div><div class="pill" id="goalbar"></div><div class="pill" id="jar"></div></div>
+<div class="top" id="hud"><div class="rowb"><button class="pill rnd" id="quit">X</button><button class="pill rnd" id="retry" aria-label="Retry"><svg viewBox="0 0 24 24" width="58%" fill="currentColor" style="margin-top:-.3rem"><path d="M12 5V1L7 6l5 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg></button></div><div class="pill" id="goalbar"></div><div class="pill" id="jar"></div></div>
 <div id="hint"></div><div id="ammo"></div><button class="btn sm" id="look"></button><div id="sign"></div>
 <div class="scr" id="pick"><h1 id="ttl">Snowball Clash</h1><h2 id="ask"></h2><div id="grid"></div><div class="rowb"><button class="btn" id="back">Back</button><button class="btn" id="pload"></button><button class="btn" id="go"></button></div></div>
 <div class="scr" id="home"><h1 class="ttl">Snowball Clash</h1><div id="prog"></div><button class="btn main" id="hraid">Attack!</button><button class="btn" id="hfort">My fort</button><button class="btn" id="hload">My snowballs</button><button class="btn" id="hgift"></button><div class="board" id="log"></div><div id="corner"><button class="btn sm" id="hlead">Leaderboard</button><button class="btn sm" id="mytag">My tag</button><button class="btn sm" id="swap">Swap player</button><button class="btn sm" id="admin">Admin</button></div></div>
