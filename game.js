@@ -249,7 +249,7 @@ function special(){
   if(b.k==='trio'){for(const s of[-1,1]){const n=shot('trio',13,.0042,p.x,p.y+s*30,v.x*1.05,v.y+s*2.8);n.used=true}puff(p.x,p.y,16,'#fff',5);sfx.snow()}
   if(b.k==='big'){Body.setVelocity(b,{x:v.x*.35,y:27});puff(p.x,p.y,20,'#fff',6);tone(700,.3,{to:120,v:.3})}
   // boomerang: one straight line back to the slingshot, nothing pulls it down on the way (see step)
-  if(b.k==='back'){const dx=SLING.x-p.x,dy=SLING.y-p.y,l=Math.hypot(dx,dy)||1;b.back=true;b.pow*=2.5;b.thru=.93;Body.setDensity(b,.009);ev('r',b.no);Body.setVelocity(b,{x:dx/l*36,y:dy/l*36});Body.setAngularVelocity(b,-.5);puff(p.x,p.y,16,'#fff',5);sfx.throw()}
+  if(b.k==='back'){const dx=SLING.x-p.x,dy=SLING.y-p.y,l=Math.hypot(dx,dy)||1;b.back=true;b.pow*=1.2;b.thru=.76;Body.setDensity(b,.005);ev('r',b.no);Body.setVelocity(b,{x:dx/l*32,y:dy/l*32});Body.setAngularVelocity(b,-.5);puff(p.x,p.y,16,'#fff',5);sfx.throw()}
   // curling stone: drops, then slides along the snow into the bottom of the fort
   if(b.k==='stone'){b.pow*=5.5;b.thru=.96;b.wave=[95,24];Body.setDensity(b,.01);Body.setVelocity(b,{x:Math.max(21,v.x),y:20});puff(p.x,p.y,16,'#fff',5);tone(600,.25,{to:160,v:.25})}
   // firecracker: up, then it bursts (see update)
